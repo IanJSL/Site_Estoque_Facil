@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estoque Fácil | Esqueci a Senha</title>
+    <link rel="stylesheet" href="CSS/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="brand">
+          <h1>Estoque Fácil</h1>
+          <p>Sistema de controle de estoque</p>
+        </div>
+
+        <button
+          type="button"
+          id="statusConexao"
+          class="connection-status is-disconnected"
+          title="Clique para verificar a conexão com o banco"
+          aria-live="polite"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusTexto">Verificando...</span>
+        </button>
+      </header>
+
+      <main class="main-content">
+        <section class="login-card" aria-labelledby="recuperar-title">
+          <h2 id="recuperar-title">Recuperar Senha</h2>
+          <p class="intro">
+            Informe seu login, e-mail cadastrado e defina uma nova senha.
+          </p>
+
+          <form
+            class="login-form"
+            id="recuperarSenhaForm"
+            action="#"
+            method="post"
+            novalidate
+          >
+            <div class="form-group">
+              <label for="login">Login</label>
+              <input
+                type="text"
+                id="login"
+                name="login"
+                placeholder="Digite seu login"
+                autocomplete="username"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="email">E-mail</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Digite seu e-mail cadastrado"
+                autocomplete="email"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="novaSenha">Nova senha</label>
+              <div class="password-wrapper">
+                <input
+                  type="password"
+                  id="novaSenha"
+                  name="novaSenha"
+                  placeholder="Digite a nova senha"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="toggle-password"
+                  id="toggleNovaSenha"
+                  aria-label="Mostrar nova senha"
+                  aria-pressed="false"
+                >
+                  <svg
+                    id="iconeOlhoNova"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                    ></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="confirmarSenha">Confirmar nova senha</label>
+              <div class="password-wrapper">
+                <input
+                  type="password"
+                  id="confirmarSenha"
+                  name="confirmarSenha"
+                  placeholder="Repita a nova senha"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="toggle-password"
+                  id="toggleConfirmarSenha"
+                  aria-label="Mostrar confirmação de senha"
+                  aria-pressed="false"
+                >
+                  <svg
+                    id="iconeOlhoConfirmar"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                    ></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <p
+              id="mensagemErro"
+              class="error-message"
+              role="alert"
+              aria-live="polite"
+            ></p>
+
+            <p
+              id="mensagemSucesso"
+              class="error-message"
+              style="color: #16a34a"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <button class="btn btn-primary" id="btnSalvarSenha" type="submit">
+              Redefinir senha
+            </button>
+
+            <div class="form-actions">
+              <a
+                class="btn btn-secondary"
+                id="btnVoltarLogin"
+                href="login%20.html"
+                >Voltar para o login</a
+              >
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 Estoque Fácil</p>
+      </footer>
+    </div>
+
+    <script src="js/conectar.js"></script>
+    <script>
+      const formRecuperar = document.getElementById("recuperarSenhaForm");
+      const inputLogin = document.getElementById("login");
+      const inputEmail = document.getElementById("email");
+      const inputNovaSenha = document.getElementById("novaSenha");
+      const inputConfirmarSenha = document.getElementById("confirmarSenha");
+      const btnSalvarSenha = document.getElementById("btnSalvarSenha");
+      const btnVoltarLogin = document.getElementById("btnVoltarLogin");
+      const mensagemErro = document.getElementById("mensagemErro");
+      const mensagemSucesso = document.getElementById("mensagemSucesso");
+      const toggleNovaSenha = document.getElementById("toggleNovaSenha");
+      const toggleConfirmarSenha = document.getElementById(
+        "toggleConfirmarSenha",
+      );
+      const iconeOlhoNova = document.getElementById("iconeOlhoNova");
+      const iconeOlhoConfirmar = document.getElementById("iconeOlhoConfirmar");
+      const btnStatus = document.getElementById("statusConexao");
+      const statusTexto = document.getElementById("statusTexto");
+
+      let timerRedirecionamento = null;
+
+      const olhoAberto = `
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    `;
+
+      const olhoFechado = `
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+      <line x1="1" y1="1" x2="23" y2="23"></line>
+    `;
+
+      function exibirErro(texto) {
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+        mensagemErro.textContent = texto;
+        mensagemErro.style.display = "block";
+      }
+
+      function exibirSucesso(texto) {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = texto;
+        mensagemSucesso.style.display = "block";
+      }
+
+      function limparMensagens() {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+      }
+
+      function atualizarStatusVisual(conectado) {
+        btnStatus.classList.toggle("is-connected", conectado);
+        btnStatus.classList.toggle("is-disconnected", !conectado);
+        statusTexto.textContent = conectado ? "Conectado" : "Desconectado";
+      }
+
+      async function verificarConexaoSupabase() {
+        if (
+          !navigator.onLine ||
+          typeof SUPABASE_URL === "undefined" ||
+          typeof SUPABASE_ANON_KEY === "undefined"
+        ) {
+          atualizarStatusVisual(false);
+          return false;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+        try {
+          const resposta = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+            method: "GET",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+            },
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(resposta.ok);
+          return resposta.ok;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(false);
+          return false;
+        }
+      }
+
+      function configurarAlternanciaSenha(botao, campo, icone, rotuloCampo) {
+        botao.addEventListener("click", () => {
+          const estaVisivel = campo.type === "text";
+          campo.type = estaVisivel ? "password" : "text";
+          botao.setAttribute("aria-pressed", String(!estaVisivel));
+          botao.setAttribute(
+            "aria-label",
+            estaVisivel ? `Mostrar ${rotuloCampo}` : `Esconder ${rotuloCampo}`,
+          );
+          icone.innerHTML = estaVisivel ? olhoAberto : olhoFechado;
+        });
+      }
+
+      configurarAlternanciaSenha(
+        toggleNovaSenha,
+        inputNovaSenha,
+        iconeOlhoNova,
+        "nova senha",
+      );
+      configurarAlternanciaSenha(
+        toggleConfirmarSenha,
+        inputConfirmarSenha,
+        iconeOlhoConfirmar,
+        "confirmação de senha",
+      );
+
+      if (btnVoltarLogin) {
+        btnVoltarLogin.addEventListener("click", (event) => {
+          event.preventDefault();
+          if (timerRedirecionamento) {
+            clearTimeout(timerRedirecionamento);
+            timerRedirecionamento = null;
+          }
+          window.location.href =
+            btnVoltarLogin.getAttribute("href") || "login%20.html";
+        });
+      }
+
+      btnStatus.addEventListener("click", verificarConexaoSupabase);
+      window.addEventListener("online", verificarConexaoSupabase);
+      window.addEventListener("offline", () => atualizarStatusVisual(false));
+
+      verificarConexaoSupabase();
+      setInterval(verificarConexaoSupabase, 30000);
+
+      formRecuperar.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        limparMensagens();
+
+        if (timerRedirecionamento) {
+          clearTimeout(timerRedirecionamento);
+          timerRedirecionamento = null;
+        }
+
+        const loginDigitado = inputLogin.value.trim();
+        const emailDigitado = inputEmail.value.trim();
+        const novaSenha = inputNovaSenha.value;
+        const confirmarSenha = inputConfirmarSenha.value;
+
+        if (!loginDigitado || !emailDigitado || !novaSenha || !confirmarSenha) {
+          exibirErro("Preencha login, e-mail e a nova senha.");
+          (!loginDigitado
+            ? inputLogin
+            : !emailDigitado
+              ? inputEmail
+              : !novaSenha
+                ? inputNovaSenha
+                : inputConfirmarSenha
+          ).focus();
+          return;
+        }
+
+        if (novaSenha !== confirmarSenha) {
+          exibirErro("A nova senha e a confirmação não coincidem.");
+          inputConfirmarSenha.focus();
+          return;
+        }
+
+        if (typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          exibirErro("Erro ao carregar a conexão com o banco de dados.");
+          return;
+        }
+
+        btnSalvarSenha.disabled = true;
+        btnSalvarSenha.textContent = "Salvando...";
+
+        try {
+          const { data: usuarioEncontrado, error: erroBusca } = await _supabase
+            .from("usuario")
+            .select("*")
+            .eq("login", loginDigitado)
+            .eq("email", emailDigitado)
+            .maybeSingle();
+
+          if (erroBusca) {
+            throw erroBusca;
+          }
+
+          atualizarStatusVisual(true);
+
+          if (!usuarioEncontrado) {
+            exibirErro("Nenhum usuário encontrado com esse login e e-mail.");
+            return;
+          }
+
+          const colunaChave = Object.keys(usuarioEncontrado).find((k) =>
+            k.toLowerCase().includes("id"),
+          );
+
+          let queryUpdate = _supabase
+            .from("usuario")
+            .update({ senha: novaSenha });
+
+          if (colunaChave && usuarioEncontrado[colunaChave] !== undefined) {
+            queryUpdate = queryUpdate.eq(
+              colunaChave,
+              usuarioEncontrado[colunaChave],
+            );
+          } else {
+            queryUpdate = queryUpdate
+              .eq("login", loginDigitado)
+              .eq("email", emailDigitado);
+          }
+
+          const { error: erroUpdate } = await queryUpdate;
+          if (erroUpdate) {
+            throw erroUpdate;
+          }
+
+          formRecuperar.reset();
+          exibirSucesso(
+            "Senha redefinida com sucesso! Redirecionando para o login...",
+          );
+
+          timerRedirecionamento = setTimeout(() => {
+            window.location.href = "login%20.html";
+          }, 2500);
+        } catch (err) {
+          atualizarStatusVisual(false);
+          exibirErro(
+            "Não foi possível redefinir a senha. Verifique os dados ou as permissões da tabela.",
+          );
+        } finally {
+          btnSalvarSenha.disabled = false;
+          btnSalvarSenha.textContent = "Redefinir senha";
+        }
+      });
+    </script>
+  </body>
+</html>
