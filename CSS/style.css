@@ -1,0 +1,330 @@
+/* Configurações gerais */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --color-dark: #171923;
+  --color-dark-soft: #252938;
+  --color-red: #b3262d;
+  --color-red-hover: #921d24;
+  --color-text: #242424;
+  --color-muted: #5f636b;
+  --color-background: #f1f1f7;
+  --color-white: #ffffff;
+  --border-color: #c9cbd3;
+}
+
+body {
+  min-height: 100vh;
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabeçalho */
+.site-header {
+  min-height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 32px 6%;
+  color: var(--color-white);
+  background: linear-gradient(
+    115deg,
+    var(--color-dark),
+    var(--color-dark-soft)
+  );
+  border-bottom: 5px solid rgba(0, 0, 0, 0.12);
+}
+
+.brand h1 {
+  margin-bottom: 8px;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.1;
+  font-weight: 700;
+}
+
+.brand p {
+  color: #d5d8e2;
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+/* Botão de status da conexão */
+.connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-white);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.connection-status .status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.connection-status.is-connected {
+  background: rgba(22, 163, 74, 0.22);
+  border-color: #22c55e;
+}
+
+.connection-status.is-connected .status-dot {
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+
+.connection-status.is-disconnected {
+  background: rgba(179, 38, 45, 0.28);
+  border-color: #ef4444;
+}
+
+.connection-status.is-disconnected .status-dot {
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+/* Conteúdo principal */
+.main-content {
+  width: min(100% - 40px, 1100px);
+  margin: 48px auto;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.login-card {
+  width: 100%;
+  padding: 42px 38px;
+  background: var(--color-white);
+  border: 1px solid #e0e1e7;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(25, 28, 40, 0.08);
+}
+
+.login-card h2 {
+  margin-bottom: 22px;
+  color: var(--color-red);
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+}
+
+.intro {
+  margin-bottom: 28px;
+  color: var(--color-muted);
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+
+/* Campos do formulário */
+.login-form {
+  max-width: 650px;
+}
+
+.form-group {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  color: var(--color-red);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.form-group input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 13px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  outline: none;
+  color: var(--color-text);
+  background: #fff;
+  font: inherit;
+  font-size: 1rem;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.form-group input::placeholder {
+  color: #858995;
+}
+
+.form-group input:focus {
+  border-color: var(--color-red);
+  box-shadow: 0 0 0 3px rgba(179, 38, 45, 0.13);
+}
+
+/* Botão mostrar/esconder senha */
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-wrapper input {
+  padding-right: 44px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+.toggle-password:hover {
+  color: var(--color-red);
+  background: rgba(179, 38, 45, 0.08);
+}
+
+.toggle-password:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 1px;
+  color: var(--color-red);
+}
+
+/* Mensagem de erro */
+.error-message {
+  display: none;
+  margin: 4px 0 10px 117px;
+  color: var(--color-red);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Botões e links */
+.btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 1rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.btn-primary {
+  margin: 2px 0 12px 117px;
+  color: var(--color-white);
+  background: var(--color-red);
+}
+
+.btn-primary:hover {
+  background: var(--color-red-hover);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: 117px;
+}
+
+.btn-secondary {
+  color: var(--color-dark);
+  background: #f8f8fa;
+  border-color: #9da1ad;
+}
+
+.btn-secondary:hover {
+  color: var(--color-red);
+  border-color: var(--color-red);
+  background: #fff;
+}
+
+/* Rodapé */
+.site-footer {
+  width: min(100% - 56px, 1100px);
+  margin: 0 auto;
+  padding: 28px 0 38px;
+  border-top: 1px solid #c9cbd3;
+  color: var(--color-red);
+  font-size: 1.15rem;
+}
+
+/* Ajustes para celulares */
+@media (max-width: 600px) {
+  .site-header {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 155px;
+    padding: 28px 22px;
+  }
+
+  .main-content {
+    width: min(100% - 28px, 1100px);
+    margin: 28px auto;
+  }
+
+  .login-card {
+    padding: 28px 20px;
+  }
+
+  .form-group {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .error-message,
+  .btn-primary,
+  .form-actions {
+    margin-left: 0;
+  }
+
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .site-footer {
+    width: calc(100% - 36px);
+    font-size: 1rem;
+  }
+}

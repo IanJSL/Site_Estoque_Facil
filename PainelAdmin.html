@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estoque Fácil | Administrador</title>
+    <link rel="stylesheet" href="CSS/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      .admin-container {
+        width: 100%;
+        max-width: 1180px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .admin-card {
+        background: var(--card-bg, #ffffff);
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 12px;
+        padding: 20px;
+      }
+
+      .admin-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .topbar-actions {
+        display: inline-flex;
+        align-items: stretch;
+        gap: 10px;
+        flex-wrap: wrap;
+        line-height: 1;
+        margin-left: auto;
+      }
+
+      .topbar-actions .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        min-height: 36px;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .profile-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: #dc2626;
+        border: 1px solid #b91c1c;
+        color: #ffffff;
+        font-size: 0.9rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+
+      .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        margin-top: 14px;
+      }
+
+      .products-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 920px;
+        font-size: 0.92rem;
+      }
+
+      .products-table th,
+      .products-table td {
+        padding: 12px 10px;
+        border-bottom: 1px solid var(--border-color, #e2e8f0);
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      .products-table th {
+        font-weight: 700;
+        background: var(--surface-bg, #f8fafc);
+      }
+
+      .row-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn-sm {
+        padding: 6px 12px;
+        font-size: 0.84rem;
+      }
+
+      .status-pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: #e2e8f0;
+        color: #1e293b;
+      }
+
+      .status-pill.is-ativo {
+        background: #dcfce7;
+        color: #166534;
+      }
+
+      .status-pill.is-inativo {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+
+      .edit-panel {
+        margin-top: 18px;
+        padding: 18px;
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 10px;
+        background: var(--surface-bg, #f8fafc);
+        display: none;
+      }
+
+      .edit-panel.is-open {
+        display: block;
+      }
+
+      .edit-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+
+      .edit-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 16px;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="brand">
+          <h1>Estoque Fácil</h1>
+          <p>Sistema de controle de estoque</p>
+        </div>
+
+        <div class="header-actions">
+          <div class="profile-badge" id="perfilConectado" aria-live="polite">
+            Perfil: Verificando...
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" id="btnSair">
+            Sair
+          </button>
+
+          <button
+            type="button"
+            id="statusConexao"
+            class="connection-status is-disconnected"
+            title="Clique para verificar a conexão com o banco"
+            aria-live="polite"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="statusTexto">Verificando...</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <p
+          id="mensagemAcesso"
+          class="error-message"
+          role="alert"
+          aria-live="polite"
+        ></p>
+
+        <div class="admin-container" id="conteudoAdmin">
+          <section class="admin-card" aria-labelledby="admin-title">
+            <div class="admin-topbar">
+              <div>
+                <h2 id="admin-title">Painel do Administrador — Produtos</h2>
+                <p class="intro">
+                  Visualize todos os produtos cadastrados, atualize informações
+                  ou altere o status do item.
+                </p>
+              </div>
+
+              <div class="topbar-actions">
+                <a class="btn btn-primary btn-sm" href="produtos.html">
+                  Cadastrar Produto
+                </a>
+                <a class="btn btn-secondary btn-sm" href="fornecedor.html">
+                  Cadastrar Fornecedor
+                </a>
+              </div>
+            </div>
+
+            <p
+              id="mensagemErro"
+              class="error-message"
+              role="alert"
+              aria-live="polite"
+            ></p>
+
+            <p
+              id="mensagemSucesso"
+              class="error-message"
+              style="color: #16a34a"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <section
+              class="edit-panel"
+              id="painelEdicao"
+              aria-labelledby="edicao-title"
+            >
+              <h3 id="edicao-title">
+                Atualizar Produto #<span id="editandoIdTexto"></span>
+              </h3>
+
+              <form id="formEditarProduto" novalidate>
+                <div class="edit-grid">
+                  <div class="form-group">
+                    <label for="editNome">Nome</label>
+                    <input type="text" id="editNome" name="editNome" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="editEstoque">Estoque</label>
+                    <input
+                      type="number"
+                      id="editEstoque"
+                      name="editEstoque"
+                      min="0"
+                      step="1"
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="editLote">Lote</label>
+                    <input type="text" id="editLote" name="editLote" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="editValidade">Validade</label>
+                    <input type="date" id="editValidade" name="editValidade" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="editPreco">Preço (R$)</label>
+                    <input
+                      type="number"
+                      id="editPreco"
+                      name="editPreco"
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="editFornecedor">Fornecedor</label>
+                    <select id="editFornecedor" name="editFornecedor">
+                      <option value="">Selecione um fornecedor</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="editStatus">Status</label>
+                    <select id="editStatus" name="editStatus">
+                      <option value="Ativo">Ativo</option>
+                      <option value="Inativo">Inativo</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="edit-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    id="btnCancelarEdicao"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    class="btn btn-primary btn-sm"
+                    id="btnSalvarEdicao"
+                  >
+                    Salvar Alterações
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <div class="table-responsive">
+              <table class="products-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Estoque</th>
+                    <th>Lote</th>
+                    <th>Validade</th>
+                    <th>Preço</th>
+                    <th>Fornecedor</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="corpoTabelaProdutos">
+                  <tr>
+                    <td colspan="9">Carregando produtos...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 Estoque Fácil</p>
+      </footer>
+    </div>
+
+    <script src="js/conectar.js"></script>
+    <script>
+      const perfilConectadoEl = document.getElementById("perfilConectado");
+      const btnSair = document.getElementById("btnSair");
+      const btnStatus = document.getElementById("statusConexao");
+      const statusTexto = document.getElementById("statusTexto");
+      const mensagemAcesso = document.getElementById("mensagemAcesso");
+      const mensagemErro = document.getElementById("mensagemErro");
+      const mensagemSucesso = document.getElementById("mensagemSucesso");
+      const corpoTabelaProdutos = document.getElementById(
+        "corpoTabelaProdutos",
+      );
+      const conteudoAdmin = document.getElementById("conteudoAdmin");
+
+      const painelEdicao = document.getElementById("painelEdicao");
+      const editandoIdTexto = document.getElementById("editandoIdTexto");
+      const formEditarProduto = document.getElementById("formEditarProduto");
+      const editNome = document.getElementById("editNome");
+      const editEstoque = document.getElementById("editEstoque");
+      const editLote = document.getElementById("editLote");
+      const editValidade = document.getElementById("editValidade");
+      const editPreco = document.getElementById("editPreco");
+      const editFornecedor = document.getElementById("editFornecedor");
+      const editStatus = document.getElementById("editStatus");
+      const btnCancelarEdicao = document.getElementById("btnCancelarEdicao");
+      const btnSalvarEdicao = document.getElementById("btnSalvarEdicao");
+
+      let produtosMap = new Map();
+      let fornecedoresMap = new Map();
+      let produtoEmEdicao = null;
+
+      function exibirErro(texto) {
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+        mensagemErro.textContent = texto;
+        mensagemErro.style.display = "block";
+      }
+
+      function exibirSucesso(texto) {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = texto;
+        mensagemSucesso.style.display = "block";
+      }
+
+      function limparMensagens() {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+      }
+
+      function atualizarStatusVisual(conectado) {
+        btnStatus.classList.toggle("is-connected", conectado);
+        btnStatus.classList.toggle("is-disconnected", !conectado);
+        statusTexto.textContent = conectado ? "Conectado" : "Desconectado";
+      }
+
+      async function verificarConexaoSupabase() {
+        if (
+          !navigator.onLine ||
+          typeof SUPABASE_URL === "undefined" ||
+          typeof SUPABASE_ANON_KEY === "undefined"
+        ) {
+          atualizarStatusVisual(false);
+          return false;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+        try {
+          const resposta = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+            method: "GET",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+            },
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(resposta.ok);
+          return resposta.ok;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(false);
+          return false;
+        }
+      }
+
+      function lerSessaoUsuario() {
+        const fontes = [
+          sessionStorage.getItem("usuarioLogado"),
+          sessionStorage.getItem("perfilUsuario"),
+          localStorage.getItem("usuarioLogado"),
+          localStorage.getItem("perfilUsuario"),
+        ];
+
+        for (const fonte of fontes) {
+          if (!fonte) continue;
+          try {
+            const parsed = JSON.parse(fonte);
+            if (parsed && typeof parsed === "object") {
+              return parsed;
+            }
+          } catch {
+            // Ignora strings não JSON
+          }
+        }
+
+        return null;
+      }
+
+      async function validarAcessoAdmin() {
+        const sessao = lerSessaoUsuario();
+        const perfilNormalizado = String(
+          sessao?.perfil || sessao?.tipo || sessao?.role || sessao?.nivel || "",
+        )
+          .trim()
+          .toLowerCase();
+
+        const nomeExibido =
+          sessao?.nome || sessao?.login || sessao?.email || "Admin";
+
+        if (perfilNormalizado !== "admin") {
+          perfilConectadoEl.textContent = "Acesso restrito";
+          conteudoAdmin.style.display = "none";
+          mensagemAcesso.textContent =
+            "Acesso permitido apenas para o perfil admin. Redirecionando para o login...";
+          mensagemAcesso.style.display = "block";
+          setTimeout(() => {
+            window.location.href = "login%20.html";
+          }, 1800);
+          return false;
+        }
+
+        mensagemAcesso.textContent = "";
+        mensagemAcesso.style.display = "none";
+        perfilConectadoEl.textContent = `Perfil conectado: ${nomeExibido} (admin)`;
+        conteudoAdmin.style.display = "flex";
+        return true;
+      }
+
+      function obterIdentificadorRegistro(registro, candidatosPrioritarios) {
+        for (const campo of candidatosPrioritarios) {
+          if (registro[campo] !== undefined && registro[campo] !== null) {
+            return { coluna: campo, valor: registro[campo] };
+          }
+        }
+
+        const chaveId = Object.keys(registro).find((k) =>
+          k.toLowerCase().includes("id"),
+        );
+        if (
+          chaveId &&
+          registro[chaveId] !== undefined &&
+          registro[chaveId] !== null
+        ) {
+          return { coluna: chaveId, valor: registro[chaveId] };
+        }
+
+        return { coluna: "", valor: "" };
+      }
+
+      function normalizarValorChave(valor) {
+        const limpo = String(valor).trim();
+        return /^\d+$/.test(limpo) ? Number(limpo) : limpo;
+      }
+
+      function normalizarStatusProduto(raw) {
+        const valorBruto =
+          raw.status ?? raw.situacao ?? raw.estado ?? raw.ativo ?? true;
+
+        if (typeof valorBruto === "boolean") {
+          return valorBruto ? "Ativo" : "Inativo";
+        }
+
+        const texto = String(valorBruto).trim().toLowerCase();
+        if (
+          [
+            "inativo",
+            "desativo",
+            "inactive",
+            "false",
+            "0",
+            "bloqueado",
+            "suspenso",
+          ].includes(texto)
+        ) {
+          return "Inativo";
+        }
+        return "Ativo";
+      }
+
+      function definirBooleanStatus(raw, camposAtualizacao, statusBool) {
+        const colunasStatus = ["status", "ativo", "situacao", "estado"];
+        let encontrouColuna = false;
+
+        for (const col of colunasStatus) {
+          if (col in raw) {
+            camposAtualizacao[col] = Boolean(statusBool);
+            encontrouColuna = true;
+          }
+        }
+
+        if (!encontrouColuna) {
+          camposAtualizacao.status = Boolean(statusBool);
+        }
+      }
+
+      function formatarMoeda(valor) {
+        return Number(valor || 0).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        });
+      }
+
+      function formatarDataValidade(valor) {
+        if (!valor) return "—";
+        const texto = String(valor).trim();
+        const matchIso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (matchIso) {
+          return `${matchIso[3]}/${matchIso[2]}/${matchIso[1]}`;
+        }
+        return texto;
+      }
+
+      function normalizarDataInput(valor) {
+        if (!valor) return "";
+        const texto = String(valor).trim();
+        const matchIso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (matchIso) {
+          return `${matchIso[1]}-${matchIso[2]}-${matchIso[3]}`;
+        }
+        return "";
+      }
+
+      async function carregarFornecedores() {
+        fornecedoresMap = new Map();
+        editFornecedor.innerHTML =
+          '<option value="">Selecione um fornecedor</option>';
+
+        if (typeof _supabase === "undefined") return;
+
+        try {
+          const { data, error } = await _supabase
+            .from("fornecedor")
+            .select("*");
+
+          if (error) {
+            throw error;
+          }
+
+          (data || []).forEach((forn) => {
+            const { valor } = obterIdentificadorRegistro(forn, [
+              "id_fornecedor",
+              "id_fornecedores",
+              "id",
+              "codigo",
+            ]);
+            if (valor === "" || valor === undefined || valor === null) return;
+
+            const nomeForn =
+              forn.nome || forn.razao_social || `Fornecedor #${valor}`;
+            fornecedoresMap.set(String(valor), nomeForn);
+
+            const opt = document.createElement("option");
+            opt.value = String(valor);
+            opt.textContent = `${nomeForn} (ID ${valor})`;
+            editFornecedor.appendChild(opt);
+          });
+        } catch {
+          // Mantém lista padrão caso tabela fornecedor não esteja acessível
+        }
+      }
+
+      function obterNomeFornecedor(produto) {
+        const fkValor =
+          produto.id_fornecedor ??
+          produto.id_fornecedores ??
+          produto.fornecedor_id ??
+          produto.fornecedor;
+
+        if (fkValor === undefined || fkValor === null || fkValor === "") {
+          return "—";
+        }
+
+        const chave = String(fkValor);
+        if (fornecedoresMap.has(chave)) {
+          return `${fornecedoresMap.get(chave)} (${chave})`;
+        }
+
+        return String(fkValor);
+      }
+
+      function renderizarTabelaProdutos() {
+        if (produtosMap.size === 0) {
+          corpoTabelaProdutos.innerHTML =
+            '<tr><td colspan="9">Nenhum produto encontrado na tabela produtos.</td></tr>';
+          return;
+        }
+
+        corpoTabelaProdutos.innerHTML = "";
+
+        produtosMap.forEach((item, chaveStr) => {
+          const tr = document.createElement("tr");
+          const classeStatus =
+            item.status === "Inativo" ? "is-inativo" : "is-ativo";
+
+          tr.innerHTML = `
+            <td>${item.id}</td>
+            <td>${item.nome}</td>
+            <td>${item.quantidade}</td>
+            <td>${item.lote || "—"}</td>
+            <td>${formatarDataValidade(item.validade)}</td>
+            <td>${formatarMoeda(item.preco)}</td>
+            <td>${obterNomeFornecedor(item.raw)}</td>
+            <td><span class="status-pill ${classeStatus}">${item.status}</span></td>
+            <td>
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  data-atualizar="${chaveStr}"
+                >
+                  Atualizar
+                </button>
+              </div>
+            </td>
+          `;
+
+          tr.querySelector("[data-atualizar]").addEventListener("click", () =>
+            abrirEdicaoProduto(chaveStr),
+          );
+
+          corpoTabelaProdutos.appendChild(tr);
+        });
+      }
+
+      async function carregarProdutos() {
+        if (typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          corpoTabelaProdutos.innerHTML =
+            '<tr><td colspan="9">Erro ao carregar conexão com o Supabase.</td></tr>';
+          return;
+        }
+
+        try {
+          await carregarFornecedores();
+
+          const { data, error } = await _supabase.from("produtos").select("*");
+          if (error) {
+            throw error;
+          }
+
+          atualizarStatusVisual(true);
+          produtosMap = new Map();
+
+          (data || []).forEach((raw) => {
+            const { coluna, valor } = obterIdentificadorRegistro(raw, [
+              "id_produtos",
+              "id_produto",
+              "id",
+              "codigo",
+            ]);
+            if (
+              !coluna ||
+              valor === "" ||
+              valor === undefined ||
+              valor === null
+            ) {
+              return;
+            }
+
+            const chaveStr = String(valor);
+            const fkFornecedor =
+              raw.id_fornecedor ??
+              raw.id_fornecedores ??
+              raw.fornecedor_id ??
+              raw.fornecedor ??
+              "";
+
+            produtosMap.set(chaveStr, {
+              id: valor,
+              colunaChave: coluna,
+              nome: raw.produto || raw.nome || `Produto #${valor}`,
+              quantidade: Number(raw.quantidade ?? 0),
+              lote: raw.lote ?? "",
+              validade: raw.validade ?? "",
+              preco: Number(raw.preco ?? 0),
+              idFornecedor: fkFornecedor,
+              status: normalizarStatusProduto(raw),
+              raw,
+            });
+          });
+
+          renderizarTabelaProdutos();
+        } catch (err) {
+          atualizarStatusVisual(false);
+          corpoTabelaProdutos.innerHTML =
+            '<tr><td colspan="9">Não foi possível carregar os produtos.</td></tr>';
+          exibirErro(
+            `Erro ao carregar produtos: ${err.message || "verifique a tabela produtos e permissões RLS"}.`,
+          );
+        }
+      }
+
+      function abrirEdicaoProduto(chaveStr) {
+        limparMensagens();
+        const item = produtosMap.get(chaveStr);
+        if (!item) return;
+
+        produtoEmEdicao = item;
+        editandoIdTexto.textContent = String(item.id);
+        editNome.value = item.nome;
+        editEstoque.value = String(item.quantidade);
+        editLote.value = String(item.lote || "");
+        editValidade.value = normalizarDataInput(item.validade);
+        editPreco.value = String(item.preco);
+        editFornecedor.value =
+          item.idFornecedor !== "" &&
+          item.idFornecedor !== null &&
+          item.idFornecedor !== undefined
+            ? String(item.idFornecedor)
+            : "";
+        editStatus.value = item.status || "Ativo";
+
+        painelEdicao.classList.add("is-open");
+        editNome.focus();
+      }
+
+      function fecharEdicaoProduto() {
+        produtoEmEdicao = null;
+        formEditarProduto.reset();
+        painelEdicao.classList.remove("is-open");
+      }
+
+      formEditarProduto.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        limparMensagens();
+
+        if (!produtoEmEdicao) return;
+
+        const nomeAtualizado = editNome.value.trim();
+        const estoqueAtualizado = Number(editEstoque.value);
+        const loteAtualizado = editLote.value.trim();
+        const validadeAtualizada = editValidade.value.trim();
+        const precoAtualizado = Number(editPreco.value);
+        const fornecedorAtualizado = editFornecedor.value.trim();
+        const statusAtualizado = editStatus.value === "Ativo";
+
+        if (!nomeAtualizado) {
+          exibirErro("Informe o nome do produto.");
+          editNome.focus();
+          return;
+        }
+
+        if (!Number.isInteger(estoqueAtualizado) || estoqueAtualizado < 0) {
+          exibirErro("Informe um estoque inteiro válido (0 ou maior).");
+          editEstoque.focus();
+          return;
+        }
+
+        if (Number.isNaN(precoAtualizado) || precoAtualizado < 0) {
+          exibirErro("Informe um preço válido.");
+          editPreco.focus();
+          return;
+        }
+
+        btnSalvarEdicao.disabled = true;
+        btnSalvarEdicao.textContent = "Salvando...";
+
+        const camposAtualizacao = {
+          quantidade: estoqueAtualizado,
+          lote: loteAtualizado || null,
+          validade: validadeAtualizada || null,
+          preco: precoAtualizado,
+        };
+
+        if ("produto" in produtoEmEdicao.raw) {
+          camposAtualizacao.produto = nomeAtualizado;
+        } else {
+          camposAtualizacao.nome = nomeAtualizado;
+        }
+
+        if ("id_fornecedor" in produtoEmEdicao.raw) {
+          camposAtualizacao.id_fornecedor = fornecedorAtualizado
+            ? normalizarValorChave(fornecedorAtualizado)
+            : null;
+        } else if ("id_fornecedores" in produtoEmEdicao.raw) {
+          camposAtualizacao.id_fornecedores = fornecedorAtualizado
+            ? normalizarValorChave(fornecedorAtualizado)
+            : null;
+        } else if ("fornecedor_id" in produtoEmEdicao.raw) {
+          camposAtualizacao.fornecedor_id = fornecedorAtualizado
+            ? normalizarValorChave(fornecedorAtualizado)
+            : null;
+        } else if ("fornecedor" in produtoEmEdicao.raw) {
+          camposAtualizacao.fornecedor = fornecedorAtualizado
+            ? normalizarValorChave(fornecedorAtualizado)
+            : null;
+        }
+
+        definirBooleanStatus(
+          produtoEmEdicao.raw,
+          camposAtualizacao,
+          statusAtualizado,
+        );
+
+        try {
+          const { error } = await _supabase
+            .from("produtos")
+            .update(camposAtualizacao)
+            .eq(
+              produtoEmEdicao.colunaChave,
+              normalizarValorChave(produtoEmEdicao.id),
+            );
+
+          if (error) {
+            throw error;
+          }
+
+          fecharEdicaoProduto();
+          await carregarProdutos();
+          exibirSucesso(
+            `Produto atualizado com sucesso! Booleano enviado ao banco: ${statusAtualizado}.`,
+          );
+        } catch (err) {
+          exibirErro(
+            `Não foi possível atualizar o produto: ${err.message || "verifique o nome e o tipo boolean da coluna no Supabase e as políticas RLS"}.`,
+          );
+        } finally {
+          btnSalvarEdicao.disabled = false;
+          btnSalvarEdicao.textContent = "Salvar Alterações";
+        }
+      });
+
+      btnCancelarEdicao.addEventListener("click", fecharEdicaoProduto);
+
+      btnSair.addEventListener("click", async () => {
+        const chavesSessao = [
+          "usuarioLogado",
+          "perfilUsuario",
+          "perfil",
+          "tipo",
+          "role",
+          "nomeUsuario",
+          "login",
+        ];
+        chavesSessao.forEach((chave) => {
+          sessionStorage.removeItem(chave);
+          localStorage.removeItem(chave);
+        });
+
+        if (typeof _supabase !== "undefined" && _supabase.auth) {
+          try {
+            await _supabase.auth.signOut();
+          } catch {
+            // Ignora erro caso não haja sessão Auth
+          }
+        }
+
+        window.location.href = "login%20.html";
+      });
+
+      btnStatus.addEventListener("click", async () => {
+        const ok = await verificarConexaoSupabase();
+        if (ok) {
+          carregarProdutos();
+        }
+      });
+
+      window.addEventListener("online", async () => {
+        const ok = await verificarConexaoSupabase();
+        if (ok) {
+          carregarProdutos();
+        }
+      });
+
+      window.addEventListener("offline", () => atualizarStatusVisual(false));
+
+      (async () => {
+        await verificarConexaoSupabase();
+        const autorizado = await validarAcessoAdmin();
+        if (autorizado) {
+          await carregarProdutos();
+        }
+      })();
+
+      setInterval(verificarConexaoSupabase, 30000);
+    </script>
+  </body>
+</html>

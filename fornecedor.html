@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estoque Fácil | Cadastro de Fornecedor</title>
+    <link rel="stylesheet" href="CSS/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="brand">
+          <h1>Estoque Fácil</h1>
+          <p>Sistema de controle de estoque</p>
+        </div>
+
+        <button
+          type="button"
+          id="statusConexao"
+          class="connection-status is-disconnected"
+          title="Clique para verificar a conexão com o banco"
+          aria-live="polite"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusTexto">Verificando...</span>
+        </button>
+      </header>
+
+      <main class="main-content">
+        <section class="login-card" aria-labelledby="cadastro-fornecedor-title">
+          <h2 id="cadastro-fornecedor-title">Cadastro de Fornecedor</h2>
+          <p class="intro">
+            Preencha os dados abaixo para cadastrar um novo fornecedor no
+            sistema.
+          </p>
+
+          <form
+            class="login-form"
+            id="cadastroFornecedorForm"
+            action="#"
+            method="post"
+            novalidate
+          >
+            <div class="form-group">
+              <label for="email">E-mail</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Digite o e-mail"
+                autocomplete="email"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="cnpj">CNPJ</label>
+              <input
+                type="text"
+                id="cnpj"
+                name="cnpj"
+                placeholder="Digite o CNPJ"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="nome">Nome</label>
+              <input
+                type="text"
+                id="nome"
+                name="nome"
+                placeholder="Digite o nome ou razão social"
+                autocomplete="organization"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="fone">Fone</label>
+              <input
+                type="tel"
+                id="fone"
+                name="fone"
+                placeholder="Digite o telefone"
+                autocomplete="tel"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="cep">CEP</label>
+              <input
+                type="text"
+                id="cep"
+                name="cep"
+                placeholder="Digite o CEP"
+                autocomplete="postal-code"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="endereco">Endereço</label>
+              <input
+                type="text"
+                id="endereco"
+                name="endereco"
+                placeholder="Digite o endereço"
+                autocomplete="street-address"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="bairro">Bairro</label>
+              <input
+                type="text"
+                id="bairro"
+                name="bairro"
+                placeholder="Digite o bairro"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="numero">Número</label>
+              <input
+                type="text"
+                id="numero"
+                name="numero"
+                placeholder="Digite o número"
+              />
+            </div>
+
+            <p
+              id="mensagemErro"
+              class="error-message"
+              role="alert"
+              aria-live="polite"
+            ></p>
+
+            <p
+              id="mensagemSucesso"
+              class="error-message"
+              style="color: #16a34a"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <button class="btn btn-primary" id="btnCadastrar" type="submit">
+              Cadastrar
+            </button>
+
+            <div class="form-actions">
+              <a
+                class="btn btn-secondary"
+                id="btnVoltar"
+                href="PainelAdmin.html"
+                >Voltar</a
+              >
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 Estoque Fácil</p>
+      </footer>
+    </div>
+
+    <script src="js/conectar.js"></script>
+    <script>
+      const formFornecedor = document.getElementById("cadastroFornecedorForm");
+      const inputEmail = document.getElementById("email");
+      const inputCnpj = document.getElementById("cnpj");
+      const inputNome = document.getElementById("nome");
+      const inputFone = document.getElementById("fone");
+      const inputCep = document.getElementById("cep");
+      const inputEndereco = document.getElementById("endereco");
+      const inputBairro = document.getElementById("bairro");
+      const inputNumero = document.getElementById("numero");
+      const btnCadastrar = document.getElementById("btnCadastrar");
+      const btnVoltar = document.getElementById("btnVoltar");
+      const mensagemErro = document.getElementById("mensagemErro");
+      const mensagemSucesso = document.getElementById("mensagemSucesso");
+      const btnStatus = document.getElementById("statusConexao");
+      const statusTexto = document.getElementById("statusTexto");
+
+      let ultimoCepConsultado = "";
+
+      function exibirErro(texto) {
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+        mensagemErro.textContent = texto;
+        mensagemErro.style.display = "block";
+      }
+
+      function exibirSucesso(texto) {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = texto;
+        mensagemSucesso.style.display = "block";
+      }
+
+      function limparMensagens() {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+      }
+
+      function atualizarStatusVisual(conectado) {
+        btnStatus.classList.toggle("is-connected", conectado);
+        btnStatus.classList.toggle("is-disconnected", !conectado);
+        statusTexto.textContent = conectado ? "Conectado" : "Desconectado";
+      }
+
+      async function buscarCepApi(cepLimpo) {
+        const resposta = await fetch(
+          `https://viacep.com.br/ws/${cepLimpo}/json/`,
+        );
+        if (!resposta.ok) {
+          throw new Error("Falha ao consultar o serviço de CEP.");
+        }
+
+        const dados = await resposta.json();
+        if (dados.erro) {
+          throw new Error("CEP não encontrado.");
+        }
+
+        return {
+          endereco: dados.logradouro || "",
+          bairro: dados.bairro || "",
+        };
+      }
+
+      async function preencherEnderecoPorCep(forcarConsulta = false) {
+        const cepLimpo = inputCep.value.replace(/\D/g, "");
+        if (cepLimpo.length !== 8) {
+          ultimoCepConsultado = "";
+          return;
+        }
+
+        if (!forcarConsulta && cepLimpo === ultimoCepConsultado) {
+          return;
+        }
+
+        ultimoCepConsultado = cepLimpo;
+        limparMensagens();
+        inputEndereco.disabled = true;
+        inputBairro.disabled = true;
+
+        try {
+          const dadosEndereco = await buscarCepApi(cepLimpo);
+          if (dadosEndereco.endereco) {
+            inputEndereco.value = dadosEndereco.endereco;
+          }
+          if (dadosEndereco.bairro) {
+            inputBairro.value = dadosEndereco.bairro;
+          }
+          inputNumero.focus();
+        } catch (err) {
+          exibirErro(err.message || "Não foi possível buscar o CEP informado.");
+        } finally {
+          inputEndereco.disabled = false;
+          inputBairro.disabled = false;
+        }
+      }
+
+      inputCep.addEventListener("input", () => {
+        const cepLimpo = inputCep.value.replace(/\D/g, "");
+        if (cepLimpo.length === 8) {
+          preencherEnderecoPorCep(false);
+        }
+      });
+
+      inputCep.addEventListener("blur", () => {
+        preencherEnderecoPorCep(true);
+      });
+
+      async function verificarConexaoSupabase() {
+        if (
+          !navigator.onLine ||
+          typeof SUPABASE_URL === "undefined" ||
+          typeof SUPABASE_ANON_KEY === "undefined"
+        ) {
+          atualizarStatusVisual(false);
+          return false;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+        try {
+          const resposta = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+            method: "GET",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+            },
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(resposta.ok);
+          return resposta.ok;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(false);
+          return false;
+        }
+      }
+
+      async function inserirFornecedorTabela(dadosFornecedor) {
+        const { data, error } = await _supabase
+          .from("fornecedor")
+          .insert([dadosFornecedor])
+          .select();
+
+        if (error) {
+          throw error;
+        }
+
+        return data;
+      }
+
+      if (btnVoltar) {
+        btnVoltar.addEventListener("click", (event) => {
+          event.preventDefault();
+          window.location.href =
+            btnVoltar.getAttribute("href") || "PainelAdmin.html";
+        });
+      }
+
+      btnStatus.addEventListener("click", verificarConexaoSupabase);
+      window.addEventListener("online", verificarConexaoSupabase);
+      window.addEventListener("offline", () => atualizarStatusVisual(false));
+
+      verificarConexaoSupabase();
+      setInterval(verificarConexaoSupabase, 30000);
+
+      formFornecedor.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        limparMensagens();
+
+        const campos = [
+          { el: inputEmail, nomeCampo: "E-mail" },
+          { el: inputCnpj, nomeCampo: "CNPJ" },
+          { el: inputNome, nomeCampo: "Nome" },
+          { el: inputFone, nomeCampo: "Fone" },
+          { el: inputCep, nomeCampo: "CEP" },
+          { el: inputEndereco, nomeCampo: "Endereço" },
+          { el: inputBairro, nomeCampo: "Bairro" },
+          { el: inputNumero, nomeCampo: "Número" },
+        ];
+
+        const campoVazio = campos.find((item) => item.el.value.trim() === "");
+
+        if (campoVazio) {
+          exibirErro("Todos os campos devem ser preenchidos.");
+          campoVazio.el.focus();
+          return;
+        }
+
+        if (typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          exibirErro("Erro ao carregar a conexão com o banco de dados.");
+          return;
+        }
+
+        btnCadastrar.disabled = true;
+        btnCadastrar.textContent = "Cadastrando...";
+
+        const novoFornecedor = {
+          email: inputEmail.value.trim(),
+          cnpj: inputCnpj.value.trim(),
+          nome: inputNome.value.trim(),
+          fone: inputFone.value.trim(),
+          cep: inputCep.value.trim(),
+          endereco: inputEndereco.value.trim(),
+          bairro: inputBairro.value.trim(),
+          numero: inputNumero.value.trim(),
+        };
+
+        try {
+          await inserirFornecedorTabela(novoFornecedor);
+          atualizarStatusVisual(true);
+          formFornecedor.reset();
+          ultimoCepConsultado = "";
+          exibirSucesso("Fornecedor cadastrado com sucesso!");
+        } catch (err) {
+          atualizarStatusVisual(false);
+          exibirErro(
+            "Não foi possível cadastrar o fornecedor. Verifique os dados ou a permissão da tabela.",
+          );
+        } finally {
+          btnCadastrar.disabled = false;
+          btnCadastrar.textContent = "Cadastrar";
+        }
+      });
+    </script>
+  </body>
+</html>

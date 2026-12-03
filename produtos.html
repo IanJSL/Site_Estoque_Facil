@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estoque Fácil | Cadastro de Produto</title>
+    <link rel="stylesheet" href="CSS/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="brand">
+          <h1>Estoque Fácil</h1>
+          <p>Sistema de controle de estoque</p>
+        </div>
+
+        <button
+          type="button"
+          id="statusConexao"
+          class="connection-status is-disconnected"
+          title="Clique para verificar a conexão com o banco"
+          aria-live="polite"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusTexto">Verificando...</span>
+        </button>
+      </header>
+
+      <main class="main-content">
+        <section class="login-card" aria-labelledby="cadastro-produto-title">
+          <h2 id="cadastro-produto-title">Cadastro de Produto</h2>
+          <p class="intro">
+            Preencha os dados abaixo para cadastrar um novo produto no estoque.
+          </p>
+
+          <form
+            class="login-form"
+            id="cadastroProdutoForm"
+            action="#"
+            method="post"
+            novalidate
+          >
+            <div class="form-group">
+              <label for="produto">Produto</label>
+              <input
+                type="text"
+                id="produto"
+                name="produto"
+                placeholder="Digite o nome do produto"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="quantidade">Quantidade</label>
+              <input
+                type="number"
+                id="quantidade"
+                name="quantidade"
+                min="0"
+                step="1"
+                placeholder="Digite a quantidade"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="lote">Lote</label>
+              <input
+                type="text"
+                id="lote"
+                name="lote"
+                placeholder="Digite o lote"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="validade">Validade</label>
+              <input type="date" id="validade" name="validade" />
+            </div>
+
+            <div class="form-group">
+              <label for="id_fornecedor">Fornecedor</label>
+              <select id="id_fornecedor" name="id_fornecedor">
+                <option value="">Carregando fornecedores...</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="preco">Preço</label>
+              <input
+                type="number"
+                id="preco"
+                name="preco"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="imagem">Imagem</label>
+              <input
+                type="text"
+                id="imagem"
+                name="imagem"
+                placeholder="Digite a URL ou caminho da imagem"
+              />
+            </div>
+
+            <p
+              id="mensagemErro"
+              class="error-message"
+              role="alert"
+              aria-live="polite"
+            ></p>
+
+            <p
+              id="mensagemSucesso"
+              class="error-message"
+              style="color: #16a34a"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <button class="btn btn-primary" id="btnCadastrar" type="submit">
+              Cadastrar
+            </button>
+
+            <div class="form-actions">
+              <a
+                class="btn btn-secondary"
+                id="btnVoltar"
+                href="PainelAdmin.html"
+                >Voltar</a
+              >
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 Estoque Fácil</p>
+      </footer>
+    </div>
+
+    <script src="js/conectar.js"></script>
+    <script>
+      const formProduto = document.getElementById("cadastroProdutoForm");
+      const inputProduto = document.getElementById("produto");
+      const inputQuantidade = document.getElementById("quantidade");
+      const inputLote = document.getElementById("lote");
+      const inputValidade = document.getElementById("validade");
+      const selectFornecedor = document.getElementById("id_fornecedor");
+      const inputPreco = document.getElementById("preco");
+      const inputImagem = document.getElementById("imagem");
+      const btnCadastrar = document.getElementById("btnCadastrar");
+      const btnVoltar = document.getElementById("btnVoltar");
+      const mensagemErro = document.getElementById("mensagemErro");
+      const mensagemSucesso = document.getElementById("mensagemSucesso");
+      const btnStatus = document.getElementById("statusConexao");
+      const statusTexto = document.getElementById("statusTexto");
+
+      function exibirErro(texto) {
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+        mensagemErro.textContent = texto;
+        mensagemErro.style.display = "block";
+      }
+
+      function exibirSucesso(texto) {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = texto;
+        mensagemSucesso.style.display = "block";
+      }
+
+      function limparMensagens() {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+      }
+
+      function atualizarStatusVisual(conectado) {
+        btnStatus.classList.toggle("is-connected", conectado);
+        btnStatus.classList.toggle("is-disconnected", !conectado);
+        statusTexto.textContent = conectado ? "Conectado" : "Desconectado";
+      }
+
+      async function verificarConexaoSupabase() {
+        if (
+          !navigator.onLine ||
+          typeof SUPABASE_URL === "undefined" ||
+          typeof SUPABASE_ANON_KEY === "undefined"
+        ) {
+          atualizarStatusVisual(false);
+          return false;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+        try {
+          const resposta = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+            method: "GET",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+            },
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(resposta.ok);
+          return resposta.ok;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(false);
+          return false;
+        }
+      }
+
+      function obterIdFornecedor(fornecedor) {
+        if (
+          fornecedor.id_fornecedor !== undefined &&
+          fornecedor.id_fornecedor !== null
+        ) {
+          return fornecedor.id_fornecedor;
+        }
+        if (fornecedor.id !== undefined && fornecedor.id !== null) {
+          return fornecedor.id;
+        }
+        if (fornecedor.codigo !== undefined && fornecedor.codigo !== null) {
+          return fornecedor.codigo;
+        }
+
+        const chaveId = Object.keys(fornecedor).find((k) =>
+          k.toLowerCase().includes("id"),
+        );
+        return chaveId ? fornecedor[chaveId] : "";
+      }
+
+      function obterRotuloFornecedor(fornecedor, idValor) {
+        const nome =
+          fornecedor.nome ||
+          fornecedor.razao_social ||
+          `Fornecedor #${idValor}`;
+        return fornecedor.cnpj ? `${nome} (${fornecedor.cnpj})` : nome;
+      }
+
+      async function carregarFornecedores() {
+        if (typeof _supabase === "undefined") {
+          selectFornecedor.innerHTML =
+            '<option value="">Erro ao carregar fornecedores</option>';
+          return;
+        }
+
+        try {
+          const { data, error } = await _supabase
+            .from("fornecedor")
+            .select("*");
+
+          if (error) {
+            throw error;
+          }
+
+          selectFornecedor.innerHTML =
+            '<option value="">Selecione um fornecedor</option>';
+
+          if (!data || data.length === 0) {
+            selectFornecedor.innerHTML =
+              '<option value="">Nenhum fornecedor cadastrado</option>';
+            return;
+          }
+
+          data.forEach((fornecedor) => {
+            const idValor = obterIdFornecedor(fornecedor);
+            if (idValor === "" || idValor === undefined || idValor === null) {
+              return;
+            }
+
+            const option = document.createElement("option");
+            option.value = String(idValor);
+            option.textContent = obterRotuloFornecedor(fornecedor, idValor);
+            selectFornecedor.appendChild(option);
+          });
+
+          if (selectFornecedor.options.length === 1) {
+            selectFornecedor.innerHTML =
+              '<option value="">ID do fornecedor não encontrado na tabela</option>';
+          }
+        } catch (err) {
+          selectFornecedor.innerHTML =
+            '<option value="">Erro ao buscar fornecedores</option>';
+          exibirErro(
+            `Não foi possível carregar os fornecedores: ${err.message || "verifique a tabela e a permissão RLS"}.`,
+          );
+        }
+      }
+
+      async function inserirProdutoTabela(dadosProduto) {
+        const { data, error } = await _supabase
+          .from("produtos")
+          .insert([dadosProduto])
+          .select();
+
+        if (error) {
+          throw error;
+        }
+
+        return data;
+      }
+
+      if (btnVoltar) {
+        btnVoltar.addEventListener("click", (event) => {
+          event.preventDefault();
+          window.location.href =
+            btnVoltar.getAttribute("href") || "PainelAdmin.html";
+        });
+      }
+
+      btnStatus.addEventListener("click", async () => {
+        const ok = await verificarConexaoSupabase();
+        if (ok) {
+          carregarFornecedores();
+        }
+      });
+
+      window.addEventListener("online", async () => {
+        const ok = await verificarConexaoSupabase();
+        if (ok) {
+          carregarFornecedores();
+        }
+      });
+
+      window.addEventListener("offline", () => atualizarStatusVisual(false));
+
+      verificarConexaoSupabase();
+      carregarFornecedores();
+      setInterval(verificarConexaoSupabase, 30000);
+
+      formProduto.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        limparMensagens();
+
+        const campos = [
+          { el: inputProduto, nomeCampo: "Produto" },
+          { el: inputQuantidade, nomeCampo: "Quantidade" },
+          { el: inputLote, nomeCampo: "Lote" },
+          { el: inputValidade, nomeCampo: "Validade" },
+          { el: selectFornecedor, nomeCampo: "Fornecedor" },
+          { el: inputPreco, nomeCampo: "Preço" },
+          { el: inputImagem, nomeCampo: "Imagem" },
+        ];
+
+        const campoVazio = campos.find((item) => item.el.value.trim() === "");
+
+        if (campoVazio) {
+          exibirErro("Todos os campos devem ser preenchidos.");
+          campoVazio.el.focus();
+          return;
+        }
+
+        const quantidadeNumero = Number(inputQuantidade.value);
+        const precoNumero = Number(inputPreco.value);
+
+        if (Number.isNaN(quantidadeNumero) || quantidadeNumero < 0) {
+          exibirErro("Informe uma quantidade válida.");
+          inputQuantidade.focus();
+          return;
+        }
+
+        if (Number.isNaN(precoNumero) || precoNumero < 0) {
+          exibirErro("Informe um preço válido.");
+          inputPreco.focus();
+          return;
+        }
+
+        if (typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          exibirErro("Erro ao carregar a conexão com o banco de dados.");
+          return;
+        }
+
+        btnCadastrar.disabled = true;
+        btnCadastrar.textContent = "Cadastrando...";
+
+        const valorSelecionado = selectFornecedor.value.trim();
+        const idFornecedorValor = /^\d+$/.test(valorSelecionado)
+          ? Number(valorSelecionado)
+          : valorSelecionado;
+
+        const novoProduto = {
+          produto: inputProduto.value.trim(),
+          quantidade: quantidadeNumero,
+          lote: inputLote.value.trim(),
+          validade: inputValidade.value,
+          id_fornecedor: idFornecedorValor,
+          preco: precoNumero,
+          imagem: inputImagem.value.trim(),
+        };
+
+        try {
+          await inserirProdutoTabela(novoProduto);
+          atualizarStatusVisual(true);
+          formProduto.reset();
+          exibirSucesso("Produto cadastrado com sucesso!");
+          await carregarFornecedores();
+        } catch (err) {
+          atualizarStatusVisual(false);
+          exibirErro(
+            `Não foi possível cadastrar o produto: ${err.message || "verifique os dados, a FK id_fornecedor ou a permissão da tabela"}.`,
+          );
+        } finally {
+          btnCadastrar.disabled = false;
+          btnCadastrar.textContent = "Cadastrar";
+        }
+      });
+    </script>
+  </body>
+</html>

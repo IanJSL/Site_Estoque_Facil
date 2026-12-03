@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estoque Fácil | Cadastro de Usuário</title>
+    <link rel="stylesheet" href="CSS/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="brand">
+          <h1>Estoque Fácil</h1>
+          <p>Sistema de controle de estoque</p>
+        </div>
+
+        <button
+          type="button"
+          id="statusConexao"
+          class="connection-status is-disconnected"
+          title="Clique para verificar a conexão com o banco"
+          aria-live="polite"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusTexto">Verificando...</span>
+        </button>
+      </header>
+
+      <main class="main-content">
+        <section class="login-card" aria-labelledby="cadastro-title">
+          <h2 id="cadastro-title">Cadastro de Usuário</h2>
+          <p class="intro">
+            Preencha os dados abaixo para cadastrar um novo usuário no sistema.
+          </p>
+
+          <form
+            class="login-form"
+            id="cadastroForm"
+            action="#"
+            method="post"
+            novalidate
+          >
+            <div class="form-group">
+              <label for="login">Login</label>
+              <input
+                type="text"
+                id="login"
+                name="login"
+                placeholder="Digite o login"
+                autocomplete="username"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="email">E-mail</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Digite o e-mail"
+                autocomplete="email"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="fone">Fone</label>
+              <input
+                type="tel"
+                id="fone"
+                name="fone"
+                placeholder="Digite o telefone"
+                autocomplete="tel"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="cpf">CPF</label>
+              <input
+                type="text"
+                id="cpf"
+                name="cpf"
+                placeholder="Digite o CPF"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="nome">Nome</label>
+              <input
+                type="text"
+                id="nome"
+                name="nome"
+                placeholder="Digite o nome completo"
+                autocomplete="name"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="cep">CEP</label>
+              <input
+                type="text"
+                id="cep"
+                name="cep"
+                placeholder="Digite o CEP"
+                autocomplete="postal-code"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="endereco">Endereço</label>
+              <input
+                type="text"
+                id="endereco"
+                name="endereco"
+                placeholder="Digite o endereço"
+                autocomplete="street-address"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="bairro">Bairro</label>
+              <input
+                type="text"
+                id="bairro"
+                name="bairro"
+                placeholder="Digite o bairro"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="numero">Número</label>
+              <input
+                type="text"
+                id="numero"
+                name="numero"
+                placeholder="Digite o número"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="senha">Senha</label>
+              <div class="password-wrapper">
+                <input
+                  type="password"
+                  id="senha"
+                  name="senha"
+                  placeholder="Digite a senha"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="toggle-password"
+                  id="toggleSenha"
+                  aria-label="Mostrar senha"
+                  aria-pressed="false"
+                >
+                  <svg
+                    id="iconeOlho"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                    ></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <p
+              id="mensagemErro"
+              class="error-message"
+              role="alert"
+              aria-live="polite"
+            ></p>
+
+            <p
+              id="mensagemSucesso"
+              class="error-message"
+              style="color: #16a34a"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <button class="btn btn-primary" id="btnCadastrar" type="submit">
+              Cadastrar
+            </button>
+
+            <div class="form-actions">
+              <a
+                class="btn btn-secondary"
+                id="btnVoltarAdmin"
+                href="PainelAdmin.html"
+                >Voltar ao painel do admin</a
+              >
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 Estoque Fácil</p>
+      </footer>
+    </div>
+
+    <script src="js/conectar.js"></script>
+    <script>
+      const formCadastro = document.getElementById("cadastroForm");
+      const inputLogin = document.getElementById("login");
+      const inputEmail = document.getElementById("email");
+      const inputFone = document.getElementById("fone");
+      const inputCpf = document.getElementById("cpf");
+      const inputNome = document.getElementById("nome");
+      const inputCep = document.getElementById("cep");
+      const inputEndereco = document.getElementById("endereco");
+      const inputBairro = document.getElementById("bairro");
+      const inputNumero = document.getElementById("numero");
+      const inputSenha = document.getElementById("senha");
+      const btnCadastrar = document.getElementById("btnCadastrar");
+      const btnVoltarAdmin = document.getElementById("btnVoltarAdmin");
+      const mensagemErro = document.getElementById("mensagemErro");
+      const mensagemSucesso = document.getElementById("mensagemSucesso");
+      const btnToggle = document.getElementById("toggleSenha");
+      const iconeOlho = document.getElementById("iconeOlho");
+      const btnStatus = document.getElementById("statusConexao");
+      const statusTexto = document.getElementById("statusTexto");
+
+      let ultimoCepConsultado = "";
+
+      const olhoAberto = `
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    `;
+
+      const olhoFechado = `
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+      <line x1="1" y1="1" x2="23" y2="23"></line>
+    `;
+
+      function exibirErro(texto) {
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+        mensagemErro.textContent = texto;
+        mensagemErro.style.display = "block";
+      }
+
+      function exibirSucesso(texto) {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = texto;
+        mensagemSucesso.style.display = "block";
+      }
+
+      function limparMensagens() {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+      }
+
+      function atualizarStatusVisual(conectado) {
+        btnStatus.classList.toggle("is-connected", conectado);
+        btnStatus.classList.toggle("is-disconnected", !conectado);
+        statusTexto.textContent = conectado ? "Conectado" : "Desconectado";
+      }
+
+      async function buscarCepApi(cepLimpo) {
+        const resposta = await fetch(
+          `https://viacep.com.br/ws/${cepLimpo}/json/`,
+        );
+        if (!resposta.ok) {
+          throw new Error("Falha ao consultar o serviço de CEP.");
+        }
+
+        const dados = await resposta.json();
+        if (dados.erro) {
+          throw new Error("CEP não encontrado.");
+        }
+
+        return {
+          endereco: dados.logradouro || "",
+          bairro: dados.bairro || "",
+        };
+      }
+
+      async function preencherEnderecoPorCep(forcarConsulta = false) {
+        const cepLimpo = inputCep.value.replace(/\D/g, "");
+        if (cepLimpo.length !== 8) {
+          ultimoCepConsultado = "";
+          return;
+        }
+
+        if (!forcarConsulta && cepLimpo === ultimoCepConsultado) {
+          return;
+        }
+
+        ultimoCepConsultado = cepLimpo;
+        limparMensagens();
+        inputEndereco.disabled = true;
+        inputBairro.disabled = true;
+
+        try {
+          const dadosEndereco = await buscarCepApi(cepLimpo);
+          if (dadosEndereco.endereco) {
+            inputEndereco.value = dadosEndereco.endereco;
+          }
+          if (dadosEndereco.bairro) {
+            inputBairro.value = dadosEndereco.bairro;
+          }
+          inputNumero.focus();
+        } catch (err) {
+          exibirErro(err.message || "Não foi possível buscar o CEP informado.");
+        } finally {
+          inputEndereco.disabled = false;
+          inputBairro.disabled = false;
+        }
+      }
+
+      inputCep.addEventListener("input", () => {
+        const cepLimpo = inputCep.value.replace(/\D/g, "");
+        if (cepLimpo.length === 8) {
+          preencherEnderecoPorCep(false);
+        }
+      });
+
+      inputCep.addEventListener("blur", () => {
+        preencherEnderecoPorCep(true);
+      });
+
+      async function verificarConexaoSupabase() {
+        if (
+          !navigator.onLine ||
+          typeof SUPABASE_URL === "undefined" ||
+          typeof SUPABASE_ANON_KEY === "undefined"
+        ) {
+          atualizarStatusVisual(false);
+          return false;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+        try {
+          const resposta = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+            method: "GET",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+            },
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(resposta.ok);
+          return resposta.ok;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(false);
+          return false;
+        }
+      }
+
+      async function inserirUsuarioTabela(dadosUsuario) {
+        const { data, error } = await _supabase
+          .from("usuario")
+          .insert([dadosUsuario])
+          .select();
+
+        if (error) {
+          throw error;
+        }
+
+        return data;
+      }
+
+      if (btnVoltarAdmin) {
+        btnVoltarAdmin.addEventListener("click", (event) => {
+          event.preventDefault();
+          window.location.href =
+            btnVoltarAdmin.getAttribute("href") || "PainelAdmin.html";
+        });
+      }
+
+      btnStatus.addEventListener("click", verificarConexaoSupabase);
+      window.addEventListener("online", verificarConexaoSupabase);
+      window.addEventListener("offline", () => atualizarStatusVisual(false));
+
+      verificarConexaoSupabase();
+      setInterval(verificarConexaoSupabase, 30000);
+
+      btnToggle.addEventListener("click", () => {
+        const estaVisivel = inputSenha.type === "text";
+
+        inputSenha.type = estaVisivel ? "password" : "text";
+        btnToggle.setAttribute("aria-pressed", String(!estaVisivel));
+        btnToggle.setAttribute(
+          "aria-label",
+          estaVisivel ? "Mostrar senha" : "Esconder senha",
+        );
+        iconeOlho.innerHTML = estaVisivel ? olhoAberto : olhoFechado;
+      });
+
+      formCadastro.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        limparMensagens();
+
+        const campos = [
+          { el: inputLogin, nomeCampo: "Login" },
+          { el: inputEmail, nomeCampo: "E-mail" },
+          { el: inputFone, nomeCampo: "Fone" },
+          { el: inputCpf, nomeCampo: "CPF" },
+          { el: inputNome, nomeCampo: "Nome" },
+          { el: inputCep, nomeCampo: "CEP" },
+          { el: inputEndereco, nomeCampo: "Endereço" },
+          { el: inputBairro, nomeCampo: "Bairro" },
+          { el: inputNumero, nomeCampo: "Número" },
+          { el: inputSenha, nomeCampo: "Senha" },
+        ];
+
+        const campoVazio = campos.find((item) => item.el.value.trim() === "");
+
+        if (campoVazio) {
+          exibirErro("Todos os campos devem ser preenchidos.");
+          campoVazio.el.focus();
+          return;
+        }
+
+        if (typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          exibirErro("Erro ao carregar a conexão com o banco de dados.");
+          return;
+        }
+
+        btnCadastrar.disabled = true;
+        btnCadastrar.textContent = "Cadastrando...";
+
+        const novoUsuario = {
+          login: inputLogin.value.trim(),
+          email: inputEmail.value.trim(),
+          fone: inputFone.value.trim(),
+          cpf: inputCpf.value.trim(),
+          nome: inputNome.value.trim(),
+          cep: inputCep.value.trim(),
+          endereco: inputEndereco.value.trim(),
+          bairro: inputBairro.value.trim(),
+          numero: inputNumero.value.trim(),
+          senha: inputSenha.value,
+        };
+
+        try {
+          await inserirUsuarioTabela(novoUsuario);
+          atualizarStatusVisual(true);
+          formCadastro.reset();
+          ultimoCepConsultado = "";
+          exibirSucesso("Usuário cadastrado com sucesso!");
+        } catch (err) {
+          atualizarStatusVisual(false);
+          exibirErro(
+            "Não foi possível cadastrar o usuário. Verifique os dados ou a permissão da tabela.",
+          );
+        } finally {
+          btnCadastrar.disabled = false;
+          btnCadastrar.textContent = "Cadastrar";
+        }
+      });
+    </script>
+  </body>
+</html>

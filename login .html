@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estoque Fácil | Login</title>
+    <link rel="stylesheet" href="CSS/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="brand">
+          <h1>Estoque Fácil</h1>
+          <p>Sistema de controle de estoque</p>
+        </div>
+
+        <button
+          type="button"
+          id="statusConexao"
+          class="connection-status is-disconnected"
+          title="Clique para verificar a conexão com o banco"
+          aria-live="polite"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusTexto">Verificando...</span>
+        </button>
+      </header>
+
+      <main class="main-content">
+        <section class="login-card" aria-labelledby="login-title">
+          <h2 id="login-title">Acesso ao Sistema</h2>
+          <p class="intro">
+            Informe seus dados para acessar o controle de estoque.
+          </p>
+
+          <form
+            class="login-form"
+            id="loginForm"
+            action="#"
+            method="post"
+            novalidate
+          >
+            <div class="form-group">
+              <label for="login">Login</label>
+              <input
+                type="text"
+                id="login"
+                name="login"
+                placeholder="Digite seu login"
+                autocomplete="username"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="senha">Senha</label>
+              <div class="password-wrapper">
+                <input
+                  type="password"
+                  id="senha"
+                  name="senha"
+                  placeholder="Digite sua senha"
+                  autocomplete="current-password"
+                />
+                <button
+                  type="button"
+                  class="toggle-password"
+                  id="toggleSenha"
+                  aria-label="Mostrar senha"
+                  aria-pressed="false"
+                >
+                  <svg
+                    id="iconeOlho"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                    ></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <p
+              id="mensagemErro"
+              class="error-message"
+              role="alert"
+              aria-live="polite"
+            ></p>
+
+            <button class="btn btn-primary" id="btnEntrar" type="submit">
+              Entrar
+            </button>
+
+            <div class="form-actions">
+              <a class="btn btn-secondary" href="index.html"
+                >Comprar produtos</a
+              >
+              <a class="btn btn-secondary" href="#">Esqueci a senha</a>
+              <a class="btn btn-secondary" href="cadastro.html"
+                >Ainda não tenho cadastro</a
+              >
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 Estoque Fácil</p>
+      </footer>
+    </div>
+
+    <script src="js/conectar.js"></script>
+    <script>
+      const formLogin = document.getElementById("loginForm");
+      const inputLogin = document.getElementById("login");
+      const inputSenha = document.getElementById("senha");
+      const btnEntrar = document.getElementById("btnEntrar");
+      const mensagemErro = document.getElementById("mensagemErro");
+      const btnToggle = document.getElementById("toggleSenha");
+      const iconeOlho = document.getElementById("iconeOlho");
+      const btnStatus = document.getElementById("statusConexao");
+      const statusTexto = document.getElementById("statusTexto");
+
+      const olhoAberto = `
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    `;
+
+      const olhoFechado = `
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+      <line x1="1" y1="1" x2="23" y2="23"></line>
+    `;
+
+      function exibirErro(texto) {
+        mensagemErro.textContent = texto;
+        mensagemErro.style.display = "block";
+      }
+
+      function limparErro() {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+      }
+
+      function atualizarStatusVisual(conectado) {
+        btnStatus.classList.toggle("is-connected", conectado);
+        btnStatus.classList.toggle("is-disconnected", !conectado);
+        statusTexto.textContent = conectado ? "Conectado" : "Desconectado";
+      }
+
+      async function verificarConexaoSupabase() {
+        if (
+          !navigator.onLine ||
+          typeof SUPABASE_URL === "undefined" ||
+          typeof SUPABASE_ANON_KEY === "undefined"
+        ) {
+          atualizarStatusVisual(false);
+          return false;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+        try {
+          const resposta = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+            method: "GET",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+            },
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(resposta.ok);
+          return resposta.ok;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          atualizarStatusVisual(false);
+          return false;
+        }
+      }
+
+      async function autenticarUsuarioTabela(loginDigitado, senhaDigitada) {
+        const { data, error } = await _supabase
+          .from("usuario")
+          .select("*")
+          .eq("login", loginDigitado)
+          .eq("senha", senhaDigitada)
+          .maybeSingle();
+
+        if (error) {
+          throw error;
+        }
+
+        return data;
+      }
+
+      function obterPerfilUsuario(usuario) {
+        const valorPerfil =
+          usuario?.perfil ??
+          usuario?.tipo ??
+          usuario?.role ??
+          usuario?.nivel ??
+          "";
+
+        const normalizado = String(valorPerfil).trim().toLowerCase();
+        if (normalizado) {
+          return normalizado;
+        }
+
+        if (
+          String(usuario?.login || "")
+            .trim()
+            .toLowerCase() === "admin"
+        ) {
+          return "admin";
+        }
+
+        return "usuario";
+      }
+
+      btnStatus.addEventListener("click", verificarConexaoSupabase);
+      window.addEventListener("online", verificarConexaoSupabase);
+      window.addEventListener("offline", () => atualizarStatusVisual(false));
+
+      verificarConexaoSupabase();
+      setInterval(verificarConexaoSupabase, 30000);
+
+      btnToggle.addEventListener("click", () => {
+        const estaVisivel = inputSenha.type === "text";
+
+        inputSenha.type = estaVisivel ? "password" : "text";
+        btnToggle.setAttribute("aria-pressed", String(!estaVisivel));
+        btnToggle.setAttribute(
+          "aria-label",
+          estaVisivel ? "Mostrar senha" : "Esconder senha",
+        );
+        iconeOlho.innerHTML = estaVisivel ? olhoAberto : olhoFechado;
+      });
+
+      formLogin.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        limparErro();
+
+        const loginDigitado = inputLogin.value.trim();
+        const senhaDigitada = inputSenha.value.trim();
+
+        if (!loginDigitado || !senhaDigitada) {
+          exibirErro("As áreas de login e senha devem ser preenchidas.");
+          (!loginDigitado ? inputLogin : inputSenha).focus();
+          return;
+        }
+
+        if (typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          exibirErro("Erro ao carregar a conexão com o banco de dados.");
+          return;
+        }
+
+        btnEntrar.disabled = true;
+        btnEntrar.textContent = "Entrando...";
+
+        try {
+          const usuarioEncontrado = await autenticarUsuarioTabela(
+            loginDigitado,
+            senhaDigitada,
+          );
+
+          atualizarStatusVisual(true);
+
+          if (!usuarioEncontrado) {
+            exibirErro("Login ou senha inválidos.");
+            inputSenha.focus();
+            return;
+          }
+
+          const perfilUsuario = obterPerfilUsuario(usuarioEncontrado);
+          const sessaoCompleta = {
+            ...usuarioEncontrado,
+            perfil: perfilUsuario,
+          };
+
+          sessionStorage.setItem(
+            "usuarioLogado",
+            JSON.stringify(sessaoCompleta),
+          );
+
+          if (perfilUsuario === "admin") {
+            window.location.href = "PainelAdmin.html";
+          } else {
+            window.location.href = "vendas.html";
+          }
+        } catch (err) {
+          atualizarStatusVisual(false);
+          exibirErro("Não foi possível consultar a tabela de usuários.");
+        } finally {
+          btnEntrar.disabled = false;
+          btnEntrar.textContent = "Entrar";
+        }
+      });
+    </script>
+  </body>
+</html>

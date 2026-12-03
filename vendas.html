@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estoque Fácil | Vendas</title>
+    <link rel="stylesheet" href="CSS/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="brand">
+          <h1>Estoque Fácil</h1>
+          <p>Sistema de controle de estoque</p>
+        </div>
+
+        <button
+          type="button"
+          id="statusConexao"
+          class="connection-status is-disconnected"
+          title="Clique para verificar a conexão com o banco"
+          aria-live="polite"
+        >
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusTexto">Verificando...</span>
+        </button>
+      </header>
+
+      <main class="main-content">
+        <section class="login-card" aria-labelledby="vendas-title">
+          <h2 id="vendas-title">Registro de Venda</h2>
+          <p class="intro">
+            Selecione o usuário e o produto, informe a quantidade e registre a
+            venda.
+          </p>
+
+          <form
+            class="login-form"
+            id="vendasForm"
+            action="#"
+            method="post"
+            novalidate
+          >
+            <div class="form-group">
+              <label for="id_usuario">Usuário (id_usuario)</label>
+              <select id="id_usuario" name="id_usuario">
+                <option value="">Carregando usuários...</option>
+              </select>
+              <small
+                id="usuarioSelecionadoInfo"
+                style="display: block; margin-top: 6px; opacity: 0.85"
+                aria-live="polite"
+              ></small>
+            </div>
+
+            <div class="form-group">
+              <label for="id_produto">Produto (id_produto)</label>
+              <select id="id_produto" name="id_produto">
+                <option value="">Carregando produtos...</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="quantidade">Quantidade</label>
+              <input
+                type="number"
+                id="quantidade"
+                name="quantidade"
+                min="1"
+                step="1"
+                placeholder="Digite a quantidade"
+              />
+            </div>
+
+            <p
+              id="mensagemErro"
+              class="error-message"
+              role="alert"
+              aria-live="polite"
+            ></p>
+
+            <p
+              id="mensagemSucesso"
+              class="error-message"
+              style="color: #16a34a"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <button
+              class="btn btn-primary"
+              id="btnRegistrarVenda"
+              type="submit"
+            >
+              Registrar Venda
+            </button>
+
+            <div class="form-actions">
+              <a class="btn btn-secondary" id="btnVoltar" href="login%20.html"
+                >Voltar</a
+              >
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 Estoque Fácil</p>
+      </footer>
+    </div>
+
+    <script src="js/conectar.js"></script>
+    <script>
+      const formVendas = document.getElementById("vendasForm");
+      const selectUsuario = document.getElementById("id_usuario");
+      const usuarioSelecionadoInfo = document.getElementById(
+        "usuarioSelecionadoInfo",
+      );
+      const selectProduto = document.getElementById("id_produto");
+      const inputQuantidade = document.getElementById("quantidade");
+      const btnRegistrarVenda = document.getElementById("btnRegistrarVenda");
+      const btnVoltar = document.getElementById("btnVoltar");
+      const mensagemErro = document.getElementById("mensagemErro");
+      const mensagemSucesso = document.getElementById("mensagemSucesso");
+      const btnStatus = document.getElementById("statusConexao");
+      const statusTexto = document.getElementById("statusTexto");
+
+      let mapaProdutos = new Map();
+
+      function atualizarInfoUsuarioSelecionado() {
+        const optionSelecionada =
+          selectUsuario.options[selectUsuario.selectedIndex];
+        if (!optionSelecionada || !optionSelecionada.value) {
+          usuarioSelecionadoInfo.textContent = "";
+          return;
+        }
+        usuarioSelecionadoInfo.textContent = `Usuário selecionado: ${optionSelecionada.textContent}`;
+      }
+
+      function exibirErro(texto) {
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+        mensagemErro.textContent = texto;
+        mensagemErro.style.display = "block";
+      }
+
+      function exibirSucesso(texto) {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = texto;
+        mensagemSucesso.style.display = "block";
+      }
+
+      function limparMensagens() {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+      }
+
+      function atualizarStatusVisual(conectado) {
+        btnStatus.classList.toggle("is-connected", conectado);
+        btnStatus.classList.toggle("is-disconnected", !conectado);
+        statusTexto.textContent = conectado ? "Conectado" : "Desconectado";
+      }
+
+      async function verificarConexaoSupabase() {
+        if (!navigator.onLine || typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          return false;
+        }
+
+        try {
+          const { error } = await _supabase
+            .from("produtos")
+            .select("*", { head: true, count: "exact" })
+            .limit(1);
+
+          const conectado = !error;
+          atualizarStatusVisual(conectado);
+          return conectado;
+        } catch (err) {
+          atualizarStatusVisual(false);
+          return false;
+        }
+      }
+
+      function obterIdentificadorRegistro(registro, candidatosPrioritarios) {
+        for (const campo of candidatosPrioritarios) {
+          if (registro[campo] !== undefined && registro[campo] !== null) {
+            return { coluna: campo, valor: registro[campo] };
+          }
+        }
+
+        const chaveId = Object.keys(registro).find((k) =>
+          k.toLowerCase().includes("id"),
+        );
+        if (
+          chaveId &&
+          registro[chaveId] !== undefined &&
+          registro[chaveId] !== null
+        ) {
+          return { coluna: chaveId, valor: registro[chaveId] };
+        }
+
+        return { coluna: "", valor: "" };
+      }
+
+      function normalizarValorChave(valor) {
+        const limpo = String(valor).trim();
+        return /^\d+$/.test(limpo) ? Number(limpo) : limpo;
+      }
+
+      async function carregarUsuarios() {
+        usuarioSelecionadoInfo.textContent = "";
+
+        if (typeof _supabase === "undefined") {
+          selectUsuario.innerHTML =
+            '<option value="">Erro ao carregar usuários</option>';
+          return;
+        }
+
+        try {
+          const { data, error } = await _supabase.from("usuario").select("*");
+
+          if (error) {
+            throw error;
+          }
+
+          selectUsuario.innerHTML =
+            '<option value="">Selecione um usuário</option>';
+
+          if (!data || data.length === 0) {
+            selectUsuario.innerHTML =
+              '<option value="">Nenhum usuário cadastrado</option>';
+            return;
+          }
+
+          data.forEach((usuario) => {
+            const { valor: idValor } = obterIdentificadorRegistro(usuario, [
+              "id_usuario",
+              "id",
+              "codigo",
+            ]);
+            if (idValor === "" || idValor === undefined || idValor === null) {
+              return;
+            }
+
+            const nomeBase =
+              usuario.nome || usuario.login || usuario.email || "Sem nome";
+            const detalheLogin =
+              usuario.login && usuario.nome ? ` (${usuario.login})` : "";
+            const option = document.createElement("option");
+            option.value = String(idValor);
+            option.textContent = `ID ${idValor} — ${nomeBase}${detalheLogin}`;
+            selectUsuario.appendChild(option);
+          });
+
+          if (selectUsuario.options.length === 1) {
+            selectUsuario.innerHTML =
+              '<option value="">ID do usuário não encontrado na tabela</option>';
+          }
+        } catch (err) {
+          selectUsuario.innerHTML =
+            '<option value="">Erro ao buscar usuários</option>';
+          exibirErro(
+            `Não foi possível carregar os usuários: ${err.message || "verifique a tabela usuario e a permissão RLS"}.`,
+          );
+        }
+      }
+
+      async function carregarProdutos() {
+        if (typeof _supabase === "undefined") {
+          selectProduto.innerHTML =
+            '<option value="">Erro ao carregar produtos</option>';
+          return;
+        }
+
+        try {
+          const { data, error } = await _supabase.from("produtos").select("*");
+
+          if (error) {
+            throw error;
+          }
+
+          mapaProdutos = new Map();
+          selectProduto.innerHTML =
+            '<option value="">Selecione um produto</option>';
+
+          if (!data || data.length === 0) {
+            selectProduto.innerHTML =
+              '<option value="">Nenhum produto cadastrado</option>';
+            return;
+          }
+
+          data.forEach((produto) => {
+            const { coluna: colunaChave, valor: idValor } =
+              obterIdentificadorRegistro(produto, [
+                "id_produtos",
+                "id_produto",
+                "id",
+                "codigo",
+              ]);
+            if (
+              !colunaChave ||
+              idValor === "" ||
+              idValor === undefined ||
+              idValor === null
+            ) {
+              return;
+            }
+
+            const nomeProduto =
+              produto.produto || produto.nome || `Produto #${idValor}`;
+            const qtdAtual = Number(produto.quantidade ?? 0);
+            const precoUnitario = Number(produto.preco ?? 0);
+
+            mapaProdutos.set(String(idValor), {
+              id: idValor,
+              colunaChave,
+              nome: nomeProduto,
+              quantidade: qtdAtual,
+              preco: precoUnitario,
+            });
+
+            const option = document.createElement("option");
+            option.value = String(idValor);
+            option.textContent = `${nomeProduto} — Estoque: ${qtdAtual}`;
+            selectProduto.appendChild(option);
+          });
+
+          if (selectProduto.options.length === 1) {
+            selectProduto.innerHTML =
+              '<option value="">ID do produto não encontrado na tabela</option>';
+          }
+        } catch (err) {
+          selectProduto.innerHTML =
+            '<option value="">Erro ao buscar produtos</option>';
+          exibirErro(
+            `Não foi possível carregar os produtos: ${err.message || "verifique a tabela produtos e a permissão RLS"}.`,
+          );
+        }
+      }
+
+      async function atualizarEstoqueProduto(
+        idProdutoNormalizado,
+        novaQuantidade,
+      ) {
+        const registroAtual = mapaProdutos.get(String(idProdutoNormalizado));
+        const colunaChave = registroAtual?.colunaChave;
+
+        if (!colunaChave) {
+          throw new Error(
+            "Não foi possível identificar a coluna chave da tabela produtos.",
+          );
+        }
+
+        const { error } = await _supabase
+          .from("produtos")
+          .update({ quantidade: novaQuantidade })
+          .eq(colunaChave, idProdutoNormalizado);
+
+        if (error) {
+          throw error;
+        }
+      }
+
+      async function registrarVendaTabela(dadosVenda) {
+        const { data, error } = await _supabase
+          .from("vendas")
+          .insert([dadosVenda])
+          .select();
+
+        if (error) {
+          throw error;
+        }
+
+        return data;
+      }
+
+      async function sincronizarListas() {
+        await Promise.all([carregarUsuarios(), carregarProdutos()]);
+      }
+
+      selectUsuario.addEventListener("change", atualizarInfoUsuarioSelecionado);
+
+      if (btnVoltar) {
+        btnVoltar.addEventListener("click", (event) => {
+          event.preventDefault();
+          window.location.href =
+            btnVoltar.getAttribute("href") || "login%20.html";
+        });
+      }
+
+      btnStatus.addEventListener("click", async () => {
+        const ok = await verificarConexaoSupabase();
+        if (ok) {
+          sincronizarListas();
+        }
+      });
+
+      window.addEventListener("online", async () => {
+        const ok = await verificarConexaoSupabase();
+        if (ok) {
+          sincronizarListas();
+        }
+      });
+
+      window.addEventListener("offline", () => atualizarStatusVisual(false));
+
+      verificarConexaoSupabase();
+      sincronizarListas();
+      setInterval(verificarConexaoSupabase, 30000);
+
+      formVendas.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        limparMensagens();
+
+        const usuarioSelecionado = selectUsuario.value.trim();
+        const produtoSelecionado = selectProduto.value.trim();
+        const quantidadeDigitada = inputQuantidade.value.trim();
+
+        if (!usuarioSelecionado) {
+          exibirErro("Selecione um usuário.");
+          selectUsuario.focus();
+          return;
+        }
+
+        if (!produtoSelecionado) {
+          exibirErro("Selecione um produto.");
+          selectProduto.focus();
+          return;
+        }
+
+        const quantidadeNumero = Number(quantidadeDigitada);
+        if (
+          !quantidadeDigitada ||
+          !Number.isInteger(quantidadeNumero) ||
+          quantidadeNumero <= 0
+        ) {
+          exibirErro("Informe uma quantidade inteira maior que zero.");
+          inputQuantidade.focus();
+          return;
+        }
+
+        const produtoInfo = mapaProdutos.get(produtoSelecionado);
+        if (produtoInfo && quantidadeNumero > produtoInfo.quantidade) {
+          exibirErro(
+            `Quantidade indisponível em estoque. Saldo atual de "${produtoInfo.nome}": ${produtoInfo.quantidade}.`,
+          );
+          inputQuantidade.focus();
+          return;
+        }
+
+        if (typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          exibirErro("Erro ao carregar a conexão com o banco de dados.");
+          return;
+        }
+
+        btnRegistrarVenda.disabled = true;
+        btnRegistrarVenda.textContent = "Registrando...";
+
+        const idUsuarioValor = normalizarValorChave(usuarioSelecionado);
+        const idProdutoValor = normalizarValorChave(produtoSelecionado);
+
+        const novaVenda = {
+          id_usuario: idUsuarioValor,
+          id_produto: idProdutoValor,
+          quantidade: quantidadeNumero,
+        };
+
+        try {
+          await registrarVendaTabela(novaVenda);
+
+          if (produtoInfo) {
+            const novoEstoque = Math.max(
+              0,
+              produtoInfo.quantidade - quantidadeNumero,
+            );
+            await atualizarEstoqueProduto(idProdutoValor, novoEstoque);
+          }
+
+          atualizarStatusVisual(true);
+          formVendas.reset();
+          atualizarInfoUsuarioSelecionado();
+          exibirSucesso("Venda registrada e estoque atualizado com sucesso!");
+          await carregarProdutos();
+        } catch (err) {
+          atualizarStatusVisual(false);
+          exibirErro(
+            `Não foi possível registrar a venda: ${err.message || "verifique as chaves estrangeiras id_usuario/id_produto e as permissões RLS"}.`,
+          );
+        } finally {
+          btnRegistrarVenda.disabled = false;
+          btnRegistrarVenda.textContent = "Registrar Venda";
+        }
+      });
+    </script>
+  </body>
+</html>

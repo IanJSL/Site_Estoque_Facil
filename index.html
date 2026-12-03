@@ -1,0 +1,1386 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Estoque Fácil | Catálogo e Vendas</title>
+    <link rel="stylesheet" href="CSS/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      .catalog-layout {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 24px;
+        align-items: start;
+      }
+
+      .catalog-panel,
+      .cart-panel {
+        background: var(--card-bg, #ffffff);
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 12px;
+        padding: 20px;
+      }
+
+      .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+
+      .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+      }
+
+      .product-card {
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 10px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--surface-bg, #f8fafc);
+      }
+
+      .product-card.is-out-of-stock {
+        opacity: 0.85;
+      }
+
+      .product-image-box {
+        width: 100%;
+        height: 150px;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .product-image-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .product-title {
+        font-size: 1rem;
+        font-weight: 700;
+        margin: 0;
+      }
+
+      .product-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.9rem;
+      }
+
+      .product-price {
+        font-weight: 700;
+        font-size: 1.05rem;
+      }
+
+      .product-stock {
+        font-size: 0.85rem;
+        opacity: 0.85;
+      }
+
+      .product-stock.is-sold-out {
+        color: #dc2626;
+        font-weight: 700;
+        opacity: 1;
+      }
+
+      .product-action-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+      }
+
+      .product-action-center {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+      }
+
+      .product-action-center .btn {
+        width: auto;
+        min-width: 160px;
+        margin: 0 auto;
+        text-align: center;
+      }
+
+      .cart-action-center {
+        display: flex;
+        justify-content: center;
+        margin-top: 14px;
+      }
+
+      .cart-action-center .btn {
+        width: auto;
+        min-width: 180px;
+      }
+
+      .cart-items {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 14px 0;
+        max-height: 360px;
+        overflow-y: auto;
+      }
+
+      .cart-item {
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        background: var(--surface-bg, #f8fafc);
+      }
+
+      .cart-item-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+
+      .cart-item-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .qty-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .qty-btn {
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border-color, #cbd5e1);
+        background: #ffffff;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .remove-btn {
+        background: transparent;
+        border: none;
+        color: #dc2626;
+        cursor: pointer;
+        font-size: 0.82rem;
+        text-decoration: underline;
+      }
+
+      .coupon-box,
+      .payment-box {
+        margin-top: 12px;
+        padding: 12px;
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 8px;
+        background: var(--surface-bg, #f8fafc);
+      }
+
+      .payment-options {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .payment-option {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 6px;
+        border-radius: 6px;
+        border: 1px solid var(--border-color, #cbd5e1);
+        background: #ffffff;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .payment-option input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .payment-option.is-selected {
+        border-color: #2563eb;
+        background: #eff6ff;
+        color: #1d4ed8;
+      }
+
+      .payment-helper {
+        margin-top: 8px;
+        font-size: 0.8rem;
+        opacity: 0.85;
+      }
+
+      .coupon-input-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      .coupon-input-row input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .coupon-status {
+        margin-top: 8px;
+        font-size: 0.84rem;
+        font-weight: 600;
+      }
+
+      .coupon-status.is-applied {
+        color: #16a34a;
+      }
+
+      .coupon-list {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--border-color, #cbd5e1);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .coupon-list-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        opacity: 0.85;
+      }
+
+      .coupon-chip {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 7px 9px;
+        border-radius: 6px;
+        background: #ffffff;
+        border: 1px solid var(--border-color, #e2e8f0);
+        font-size: 0.8rem;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .coupon-chip:hover {
+        border-color: #2563eb;
+      }
+
+      .coupon-chip strong {
+        font-size: 0.82rem;
+      }
+
+      .cart-lines {
+        border-top: 1px solid var(--border-color, #e2e8f0);
+        padding-top: 12px;
+        margin-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.92rem;
+      }
+
+      .cart-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .cart-line.is-discount {
+        color: #16a34a;
+        font-weight: 600;
+      }
+
+      .cart-summary {
+        border-top: 1px solid var(--border-color, #e2e8f0);
+        padding-top: 10px;
+        margin-top: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 700;
+        font-size: 1.05rem;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .btn.is-usuario-conectado {
+        background-color: #dc2626;
+        border-color: #b91c1c;
+        color: #ffffff;
+      }
+
+      .btn.is-usuario-conectado:hover {
+        background-color: #b91c1c;
+        border-color: #991b1b;
+        color: #ffffff;
+      }
+
+      @media (max-width: 900px) {
+        .catalog-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div class="brand">
+          <h1>Estoque Fácil</h1>
+          <p>Sistema de controle de estoque</p>
+        </div>
+
+        <div class="header-actions">
+          <a class="btn btn-secondary" id="btnLogin" href="login%20.html">
+            Fazer Login
+          </a>
+
+          <button
+            type="button"
+            id="statusConexao"
+            class="connection-status is-disconnected"
+            title="Clique para verificar a conexão com o banco"
+            aria-live="polite"
+          >
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="statusTexto">Verificando...</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div class="catalog-layout">
+          <section class="catalog-panel" aria-labelledby="catalogo-title">
+            <div class="panel-header">
+              <div>
+                <h2 id="catalogo-title">Produtos Disponíveis</h2>
+                <p class="intro">
+                  Escolha os produtos cadastrados no estoque para adicionar ao
+                  carrinho.
+                </p>
+              </div>
+            </div>
+
+            <p
+              id="mensagemErro"
+              class="error-message"
+              role="alert"
+              aria-live="polite"
+            ></p>
+
+            <p
+              id="mensagemSucesso"
+              class="error-message"
+              style="color: #16a34a"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <div class="products-grid" id="listaProdutos">
+              <p>Carregando produtos...</p>
+            </div>
+          </section>
+
+          <aside class="cart-panel" aria-labelledby="carrinho-title">
+            <h2 id="carrinho-title">
+              Carrinho (<span id="qtdCarrinho">0</span>)
+            </h2>
+
+            <div class="cart-items" id="itensCarrinho">
+              <p style="opacity: 0.75">Seu carrinho está vazio.</p>
+            </div>
+
+            <div class="coupon-box" aria-label="Cupom de desconto">
+              <label for="inputCupom">Cupom de desconto</label>
+              <div class="coupon-input-row">
+                <input
+                  type="text"
+                  id="inputCupom"
+                  name="inputCupom"
+                  placeholder="Digite o código do cupom"
+                />
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  id="btnAplicarCupom"
+                  style="padding: 8px 12px; width: auto"
+                >
+                  Aplicar
+                </button>
+              </div>
+
+              <div
+                class="coupon-status"
+                id="statusCupom"
+                aria-live="polite"
+              ></div>
+
+              <div class="coupon-list">
+                <span class="coupon-list-title"
+                  >Cupons disponíveis (clique para preencher):</span
+                >
+                <button
+                  type="button"
+                  class="coupon-chip"
+                  data-cupom="BEMVINDO10"
+                >
+                  <strong>BEMVINDO10 — 10% de desconto</strong>
+                  <span>Válido para qualquer compra no carrinho.</span>
+                </button>
+                <button
+                  type="button"
+                  class="coupon-chip"
+                  data-cupom="ESTOQUE20"
+                >
+                  <strong>ESTOQUE20 — 20% de desconto</strong>
+                  <span>Válido para compras a partir de R$ 100,00.</span>
+                </button>
+                <button type="button" class="coupon-chip" data-cupom="OFF15">
+                  <strong>OFF15 — R$ 15,00 de desconto</strong>
+                  <span>Desconto fixo para compras a partir de R$ 50,00.</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="payment-box" aria-label="Forma de pagamento">
+              <span class="coupon-list-title">Forma de pagamento</span>
+              <div class="payment-options" role="radiogroup">
+                <label
+                  class="payment-option is-selected"
+                  data-pagamento-label="Débito"
+                >
+                  <input
+                    type="radio"
+                    name="formaPagamento"
+                    value="Débito"
+                    checked
+                  />
+                  Débito
+                </label>
+                <label class="payment-option" data-pagamento-label="Crédito">
+                  <input type="radio" name="formaPagamento" value="Crédito" />
+                  Crédito
+                </label>
+                <label class="payment-option" data-pagamento-label="Pix">
+                  <input type="radio" name="formaPagamento" value="Pix" />
+                  Pix
+                </label>
+              </div>
+              <div class="payment-helper" id="descricaoPagamento">
+                Selecionado: <strong>Débito</strong>
+              </div>
+            </div>
+
+            <div class="cart-lines">
+              <div class="cart-line">
+                <span>Subtotal</span>
+                <span id="subtotalCarrinho">R$ 0,00</span>
+              </div>
+              <div class="cart-line is-discount">
+                <span>Desconto (<span id="nomeCupomAtivo">nenhum</span>)</span>
+                <span id="descontoCarrinho">- R$ 0,00</span>
+              </div>
+              <div class="cart-line">
+                <span>Pagamento</span>
+                <span id="resumoPagamento">Débito</span>
+              </div>
+            </div>
+
+            <div class="cart-summary">
+              <span>Total</span>
+              <span id="totalCarrinho">R$ 0,00</span>
+            </div>
+
+            <div class="cart-action-center">
+              <button
+                type="button"
+                class="btn btn-primary"
+                id="btnFinalizarCompra"
+              >
+                Finalizar Venda
+              </button>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 Estoque Fácil</p>
+      </footer>
+    </div>
+
+    <script src="js/conectar.js"></script>
+    <script>
+      const listaProdutosEl = document.getElementById("listaProdutos");
+      const itensCarrinhoEl = document.getElementById("itensCarrinho");
+      const qtdCarrinhoEl = document.getElementById("qtdCarrinho");
+      const subtotalCarrinhoEl = document.getElementById("subtotalCarrinho");
+      const descontoCarrinhoEl = document.getElementById("descontoCarrinho");
+      const nomeCupomAtivoEl = document.getElementById("nomeCupomAtivo");
+      const resumoPagamentoEl = document.getElementById("resumoPagamento");
+      const descricaoPagamentoEl =
+        document.getElementById("descricaoPagamento");
+      const totalCarrinhoEl = document.getElementById("totalCarrinho");
+      const inputCupom = document.getElementById("inputCupom");
+      const btnAplicarCupom = document.getElementById("btnAplicarCupom");
+      const statusCupomEl = document.getElementById("statusCupom");
+      const btnFinalizarCompra = document.getElementById("btnFinalizarCompra");
+      const btnLogin = document.getElementById("btnLogin");
+      const mensagemErro = document.getElementById("mensagemErro");
+      const mensagemSucesso = document.getElementById("mensagemSucesso");
+      const btnStatus = document.getElementById("statusConexao");
+      const statusTexto = document.getElementById("statusTexto");
+
+      const CUPONS_DISPONIVEIS = {
+        BEMVINDO10: {
+          codigo: "BEMVINDO10",
+          tipo: "percentual",
+          valor: 0.1,
+          minimo: 0,
+          descricao: "10% de desconto em qualquer compra",
+        },
+        ESTOQUE20: {
+          codigo: "ESTOQUE20",
+          tipo: "percentual",
+          valor: 0.2,
+          minimo: 100,
+          descricao: "20% de desconto em compras a partir de R$ 100,00",
+        },
+        OFF15: {
+          codigo: "OFF15",
+          tipo: "fixo",
+          valor: 15,
+          minimo: 50,
+          descricao: "R$ 15,00 de desconto em compras a partir de R$ 50,00",
+        },
+      };
+
+      let produtosCache = new Map();
+      let carrinho = [];
+      let cupomAplicado = null;
+      let formaPagamentoSelecionada = "Débito";
+      let sessaoUsuarioAtiva = null;
+
+      const imagemPadraoSvg =
+        "data:image/svg+xml;charset=UTF-8," +
+        encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160">
+            <rect width="240" height="160" fill="#e2e8f0"/>
+            <text x="120" y="84" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="14">Sem imagem</text>
+          </svg>`,
+        );
+
+      function formatarMoeda(valor) {
+        return Number(valor || 0).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        });
+      }
+
+      function exibirErro(texto) {
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+        mensagemErro.textContent = texto;
+        mensagemErro.style.display = "block";
+      }
+
+      function exibirSucesso(texto) {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = texto;
+        mensagemSucesso.style.display = "block";
+      }
+
+      function limparMensagens() {
+        mensagemErro.textContent = "";
+        mensagemErro.style.display = "none";
+        mensagemSucesso.textContent = "";
+        mensagemSucesso.style.display = "none";
+      }
+
+      function atualizarStatusVisual(conectado) {
+        btnStatus.classList.toggle("is-connected", conectado);
+        btnStatus.classList.toggle("is-disconnected", !conectado);
+        statusTexto.textContent = conectado ? "Conectado" : "Desconectado";
+      }
+
+      function lerUsuarioArmazenado() {
+        const chaves = [
+          "usuarioLogado",
+          "perfilUsuario",
+          "usuario",
+          "user",
+          "sessaoUsuario",
+        ];
+
+        for (const chave of chaves) {
+          const bruto =
+            sessionStorage.getItem(chave) || localStorage.getItem(chave);
+          if (!bruto) continue;
+
+          try {
+            const parsed = JSON.parse(bruto);
+            if (parsed && typeof parsed === "object") {
+              const usuarioObj = parsed.user || parsed.usuario || parsed;
+              const id =
+                usuarioObj.id_usuario ??
+                usuarioObj.id ??
+                usuarioObj.user_id ??
+                null;
+              const nome =
+                usuarioObj.nome ||
+                usuarioObj.usuario ||
+                usuarioObj.nome_usuario ||
+                usuarioObj.email ||
+                usuarioObj.login ||
+                "";
+
+              if (id || nome) {
+                return { id, nome };
+              }
+            }
+          } catch {
+            if (bruto.trim()) {
+              return { id: null, nome: bruto.trim() };
+            }
+          }
+        }
+
+        const nomeDireto =
+          sessionStorage.getItem("nomeUsuario") ||
+          localStorage.getItem("nomeUsuario") ||
+          sessionStorage.getItem("login") ||
+          localStorage.getItem("login");
+
+        if (nomeDireto && nomeDireto.trim()) {
+          return { id: null, nome: nomeDireto.trim() };
+        }
+
+        return null;
+      }
+
+      function atualizarBotaoUsuarioConectado(usuarioInfo) {
+        sessaoUsuarioAtiva = usuarioInfo;
+
+        if (!btnLogin) return;
+
+        if (usuarioInfo && (usuarioInfo.nome || usuarioInfo.id)) {
+          const rotulo = usuarioInfo.nome || `ID ${usuarioInfo.id}`;
+          btnLogin.textContent = `Usuário conectado: ${rotulo}`;
+          btnLogin.classList.add("is-usuario-conectado");
+          btnLogin.setAttribute("title", `Usuário conectado: ${rotulo}`);
+        } else {
+          btnLogin.textContent = "Fazer Login";
+          btnLogin.classList.remove("is-usuario-conectado");
+          btnLogin.removeAttribute("title");
+        }
+      }
+
+      async function obterUsuarioConectado() {
+        if (
+          typeof _supabase !== "undefined" &&
+          _supabase.auth &&
+          typeof _supabase.auth.getUser === "function"
+        ) {
+          try {
+            const { data, error } = await _supabase.auth.getUser();
+            if (!error && data && data.user) {
+              const user = data.user;
+              const info = {
+                id: user.id,
+                nome:
+                  user.user_metadata?.nome ||
+                  user.user_metadata?.full_name ||
+                  user.email ||
+                  user.id,
+              };
+              atualizarBotaoUsuarioConectado(info);
+              return info;
+            }
+          } catch {
+            // Se não houver sessão Auth ativa, verifica storage local/sessão
+          }
+        }
+
+        const armazenado = lerUsuarioArmazenado();
+        atualizarBotaoUsuarioConectado(armazenado);
+        return armazenado;
+      }
+
+      function extrairIdUsuario(registro) {
+        if (!registro || typeof registro !== "object") {
+          return null;
+        }
+
+        const candidatos = [
+          "id_usuario",
+          "id_usuarios",
+          "id",
+          "user_id",
+          "codigo_usuario",
+        ];
+
+        for (const campo of candidatos) {
+          if (
+            registro[campo] !== undefined &&
+            registro[campo] !== null &&
+            String(registro[campo]).trim() !== ""
+          ) {
+            return registro[campo];
+          }
+        }
+
+        return null;
+      }
+
+      async function resolverIdUsuarioVenda(usuarioInfo) {
+        if (!usuarioInfo) return null;
+
+        if (usuarioInfo.id !== undefined && usuarioInfo.id !== null) {
+          return usuarioInfo.id;
+        }
+
+        if (usuarioInfo.nome && typeof _supabase !== "undefined") {
+          const tabelasCandidatas = [
+            "usuarios",
+            "usuario",
+            "perfis",
+            "profiles",
+          ];
+          const termoLower = String(usuarioInfo.nome).trim().toLowerCase();
+
+          for (const tabela of tabelasCandidatas) {
+            try {
+              const { data, error } = await _supabase
+                .from(tabela)
+                .select("*")
+                .limit(200);
+
+              if (error || !Array.isArray(data) || data.length === 0) {
+                continue;
+              }
+
+              const encontrado = data.find((item) => {
+                const candidatosTexto = [
+                  item.nome,
+                  item.usuario,
+                  item.nome_usuario,
+                  item.email,
+                  item.login,
+                ]
+                  .filter(Boolean)
+                  .map((v) => String(v).trim().toLowerCase());
+                return candidatosTexto.includes(termoLower);
+              });
+
+              if (encontrado) {
+                const idEncontrado = extrairIdUsuario(encontrado);
+                if (idEncontrado !== null) {
+                  return idEncontrado;
+                }
+              }
+            } catch {
+              // Tenta próxima tabela candidata
+            }
+          }
+        }
+
+        return null;
+      }
+
+      async function verificarConexaoSupabase() {
+        if (!navigator.onLine || typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          return false;
+        }
+
+        try {
+          const { error } = await _supabase
+            .from("produtos")
+            .select("*", { head: true, count: "exact" })
+            .limit(1);
+
+          const conectado = !error;
+          atualizarStatusVisual(conectado);
+          return conectado;
+        } catch (err) {
+          atualizarStatusVisual(false);
+          return false;
+        }
+      }
+
+      function obterIdentificadorProduto(produto) {
+        const candidatos = ["id_produtos", "id_produto", "id", "codigo"];
+        for (const campo of candidatos) {
+          if (produto[campo] !== undefined && produto[campo] !== null) {
+            return { coluna: campo, valor: produto[campo] };
+          }
+        }
+
+        const chaveId = Object.keys(produto).find((k) =>
+          k.toLowerCase().includes("id"),
+        );
+        if (
+          chaveId &&
+          produto[chaveId] !== undefined &&
+          produto[chaveId] !== null
+        ) {
+          return { coluna: chaveId, valor: produto[chaveId] };
+        }
+
+        return { coluna: "", valor: "" };
+      }
+
+      function normalizarValorChave(valor) {
+        const limpo = String(valor).trim();
+        return /^\d+$/.test(limpo) ? Number(limpo) : limpo;
+      }
+
+      function produtoEstaAtivo(item) {
+        const valorStatus =
+          item?.status ?? item?.ativo ?? item?.situacao ?? item?.estado;
+
+        if (valorStatus === undefined || valorStatus === null) {
+          return true;
+        }
+
+        if (typeof valorStatus === "boolean") {
+          return valorStatus === true;
+        }
+
+        if (typeof valorStatus === "number") {
+          return valorStatus === 1;
+        }
+
+        const normalizado = String(valorStatus).trim().toLowerCase();
+        return ["true", "1", "ativo", "ativa", "active", "sim"].includes(
+          normalizado,
+        );
+      }
+
+      function atualizarFormaPagamento(novaForma) {
+        formaPagamentoSelecionada = novaForma;
+        resumoPagamentoEl.textContent = novaForma;
+        descricaoPagamentoEl.innerHTML = `Selecionado: <strong>${novaForma}</strong>`;
+
+        document.querySelectorAll(".payment-option").forEach((labelEl) => {
+          const radio = labelEl.querySelector('input[type="radio"]');
+          const selecionado = radio && radio.value === novaForma;
+          if (radio) {
+            radio.checked = selecionado;
+          }
+          labelEl.classList.toggle("is-selected", selecionado);
+        });
+      }
+
+      function calcularDesconto(subtotal, cupom) {
+        if (!cupom || subtotal <= 0) {
+          return { valorDesconto: 0, motivoInvalido: "" };
+        }
+
+        if (subtotal < cupom.minimo) {
+          return {
+            valorDesconto: 0,
+            motivoInvalido: `Exige subtotal mínimo de ${formatarMoeda(cupom.minimo)}.`,
+          };
+        }
+
+        const bruto =
+          cupom.tipo === "percentual" ? subtotal * cupom.valor : cupom.valor;
+        const valorDesconto = Math.min(subtotal, Math.max(0, bruto));
+
+        return { valorDesconto, motivoInvalido: "" };
+      }
+
+      function aplicarCupom() {
+        limparMensagens();
+        const codigoDigitado = inputCupom.value.trim().toUpperCase();
+
+        if (!codigoDigitado) {
+          cupomAplicado = null;
+          statusCupomEl.textContent = "Cupom removido.";
+          statusCupomEl.classList.remove("is-applied");
+          renderizarCarrinho();
+          return;
+        }
+
+        const cupomEncontrado = CUPONS_DISPONIVEIS[codigoDigitado];
+        if (!cupomEncontrado) {
+          cupomAplicado = null;
+          statusCupomEl.textContent = "Cupom inválido ou não encontrado.";
+          statusCupomEl.classList.remove("is-applied");
+          renderizarCarrinho();
+          return;
+        }
+
+        cupomAplicado = cupomEncontrado;
+        inputCupom.value = cupomEncontrado.codigo;
+        renderizarCarrinho();
+      }
+
+      function renderizarProdutos() {
+        if (produtosCache.size === 0) {
+          listaProdutosEl.innerHTML =
+            "<p>Nenhum produto ativo disponível no momento.</p>";
+          return;
+        }
+
+        listaProdutosEl.innerHTML = "";
+
+        produtosCache.forEach((produto) => {
+          const card = document.createElement("article");
+          const semEstoque = produto.quantidade <= 0;
+          card.className = semEstoque
+            ? "product-card is-out-of-stock"
+            : "product-card";
+
+          const imgUrl = produto.imagem || imagemPadraoSvg;
+          const textoEstoque = semEstoque
+            ? "Esgotado"
+            : `Estoque: <strong>${produto.quantidade}</strong>`;
+
+          card.innerHTML = `
+            <div>
+              <div class="product-image-box">
+                <img src="${imgUrl}" alt="${produto.nome}" />
+              </div>
+              <h3 class="product-title" style="margin-top: 10px">${produto.nome}</h3>
+            </div>
+
+            <div class="product-action-footer">
+              <div class="product-meta">
+                <span class="product-price">${formatarMoeda(produto.preco)}</span>
+                <span class="product-stock ${semEstoque ? "is-sold-out" : ""}">${textoEstoque}</span>
+              </div>
+              <div class="product-action-center">
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  data-id="${String(produto.id)}"
+                  ${semEstoque ? "disabled" : ""}
+                >
+                  ${semEstoque ? "Esgotado" : "Adicionar ao carrinho"}
+                </button>
+              </div>
+            </div>
+          `;
+
+          const imgEl = card.querySelector("img");
+          imgEl.addEventListener("error", () => {
+            imgEl.src = imagemPadraoSvg;
+          });
+
+          const btnAdd = card.querySelector("button[data-id]");
+          btnAdd.addEventListener("click", () => {
+            adicionarAoCarrinho(String(produto.id));
+          });
+
+          listaProdutosEl.appendChild(card);
+        });
+      }
+
+      async function carregarProdutos() {
+        if (typeof _supabase === "undefined") {
+          listaProdutosEl.innerHTML =
+            "<p>Erro ao carregar a conexão com o Supabase.</p>";
+          atualizarStatusVisual(false);
+          return;
+        }
+
+        try {
+          const { data, error } = await _supabase.from("produtos").select("*");
+
+          if (error) {
+            throw error;
+          }
+
+          atualizarStatusVisual(true);
+          produtosCache = new Map();
+
+          (data || []).forEach((item) => {
+            if (!produtoEstaAtivo(item)) {
+              return;
+            }
+
+            const { coluna, valor } = obterIdentificadorProduto(item);
+            if (
+              !coluna ||
+              valor === "" ||
+              valor === undefined ||
+              valor === null
+            ) {
+              return;
+            }
+
+            const chaveStr = String(valor);
+            produtosCache.set(chaveStr, {
+              id: valor,
+              colunaChave: coluna,
+              nome: item.produto || item.nome || `Produto #${valor}`,
+              preco: Number(item.preco ?? 0),
+              quantidade: Number(item.quantidade ?? 0),
+              imagem: item.imagem ? String(item.imagem).trim() : "",
+            });
+          });
+
+          renderizarProdutos();
+        } catch (err) {
+          atualizarStatusVisual(false);
+          listaProdutosEl.innerHTML =
+            "<p>Não foi possível carregar os produtos do banco de dados.</p>";
+          exibirErro(
+            `Erro ao buscar produtos: ${err.message || "verifique a tabela produtos e as permissões RLS"}.`,
+          );
+        }
+      }
+
+      function adicionarAoCarrinho(idStr) {
+        limparMensagens();
+        const produto = produtosCache.get(idStr);
+        if (!produto || produto.quantidade <= 0) {
+          exibirErro("Este item está esgotado.");
+          return;
+        }
+
+        const itemExistente = carrinho.find((item) => item.idStr === idStr);
+        const qtdAtualNoCarrinho = itemExistente ? itemExistente.qtd : 0;
+
+        if (qtdAtualNoCarrinho + 1 > produto.quantidade) {
+          exibirErro(
+            `Quantidade máxima em estoque para "${produto.nome}" é ${produto.quantidade}.`,
+          );
+          return;
+        }
+
+        if (itemExistente) {
+          itemExistente.qtd += 1;
+        } else {
+          carrinho.push({
+            idStr,
+            id: produto.id,
+            colunaChave: produto.colunaChave,
+            nome: produto.nome,
+            preco: produto.preco,
+            qtd: 1,
+          });
+        }
+
+        renderizarCarrinho();
+      }
+
+      function alterarQuantidadeCarrinho(idStr, delta) {
+        limparMensagens();
+        const produto = produtosCache.get(idStr);
+        const indice = carrinho.findIndex((item) => item.idStr === idStr);
+        if (indice === -1) return;
+
+        const novaQtd = carrinho[indice].qtd + delta;
+        if (novaQtd <= 0) {
+          carrinho.splice(indice, 1);
+        } else if (produto && novaQtd > produto.quantidade) {
+          exibirErro(
+            `Estoque disponível de "${produto.nome}": ${produto.quantidade}.`,
+          );
+          return;
+        } else {
+          carrinho[indice].qtd = novaQtd;
+        }
+
+        renderizarCarrinho();
+      }
+
+      function removerDoCarrinho(idStr) {
+        carrinho = carrinho.filter((item) => item.idStr !== idStr);
+        renderizarCarrinho();
+      }
+
+      function renderizarCarrinho() {
+        const totalItens = carrinho.reduce((acc, item) => acc + item.qtd, 0);
+        const subtotal = carrinho.reduce(
+          (acc, item) => acc + item.qtd * item.preco,
+          0,
+        );
+
+        const { valorDesconto, motivoInvalido } = calcularDesconto(
+          subtotal,
+          cupomAplicado,
+        );
+        const totalFinal = Math.max(0, subtotal - valorDesconto);
+
+        qtdCarrinhoEl.textContent = String(totalItens);
+        subtotalCarrinhoEl.textContent = formatarMoeda(subtotal);
+        descontoCarrinhoEl.textContent = `- ${formatarMoeda(valorDesconto)}`;
+        nomeCupomAtivoEl.textContent =
+          cupomAplicado && valorDesconto > 0 ? cupomAplicado.codigo : "nenhum";
+        resumoPagamentoEl.textContent = formaPagamentoSelecionada;
+        totalCarrinhoEl.textContent = formatarMoeda(totalFinal);
+
+        if (cupomAplicado) {
+          if (motivoInvalido) {
+            statusCupomEl.textContent = `${cupomAplicado.codigo}: ${motivoInvalido}`;
+            statusCupomEl.classList.remove("is-applied");
+          } else {
+            statusCupomEl.textContent = `Cupom ${cupomAplicado.codigo} aplicado (${cupomAplicado.descricao}).`;
+            statusCupomEl.classList.add("is-applied");
+          }
+        } else if (!statusCupomEl.textContent) {
+          statusCupomEl.classList.remove("is-applied");
+        }
+
+        if (carrinho.length === 0) {
+          itensCarrinhoEl.innerHTML =
+            '<p style="opacity: 0.75">Seu carrinho está vazio.</p>';
+          return;
+        }
+
+        itensCarrinhoEl.innerHTML = "";
+
+        carrinho.forEach((item) => {
+          const div = document.createElement("div");
+          div.className = "cart-item";
+
+          div.innerHTML = `
+            <div class="cart-item-top">
+              <span>${item.nome}</span>
+              <span>${formatarMoeda(item.qtd * item.preco)}</span>
+            </div>
+            <div class="cart-item-actions">
+              <div class="qty-controls">
+                <button type="button" class="qty-btn" data-menos="${item.idStr}">-</button>
+                <span>${item.qtd}</span>
+                <button type="button" class="qty-btn" data-mais="${item.idStr}">+</button>
+              </div>
+              <button type="button" class="remove-btn" data-remover="${item.idStr}">Remover</button>
+            </div>
+          `;
+
+          div
+            .querySelector("[data-menos]")
+            .addEventListener("click", () =>
+              alterarQuantidadeCarrinho(item.idStr, -1),
+            );
+          div
+            .querySelector("[data-mais]")
+            .addEventListener("click", () =>
+              alterarQuantidadeCarrinho(item.idStr, 1),
+            );
+          div
+            .querySelector("[data-remover]")
+            .addEventListener("click", () => removerDoCarrinho(item.idStr));
+
+          itensCarrinhoEl.appendChild(div);
+        });
+      }
+
+      async function finalizarVendaCarrinho() {
+        limparMensagens();
+
+        if (carrinho.length === 0) {
+          exibirErro("Adicione pelo menos um produto ao carrinho.");
+          return;
+        }
+
+        const usuarioConectado = await obterUsuarioConectado();
+        if (
+          !usuarioConectado ||
+          (!usuarioConectado.id && !usuarioConectado.nome)
+        ) {
+          exibirErro(
+            "É necessário fazer login antes de realizar a compra. Clique em Fazer Login.",
+          );
+          return;
+        }
+
+        if (!formaPagamentoSelecionada) {
+          exibirErro("Selecione uma forma de pagamento.");
+          return;
+        }
+
+        if (typeof _supabase === "undefined") {
+          atualizarStatusVisual(false);
+          exibirErro("Erro ao carregar a conexão com o banco de dados.");
+          return;
+        }
+
+        btnFinalizarCompra.disabled = true;
+        btnFinalizarCompra.textContent = "Finalizando...";
+
+        const idUsuarioVenda = await resolverIdUsuarioVenda(usuarioConectado);
+        const subtotal = carrinho.reduce(
+          (acc, item) => acc + item.qtd * item.preco,
+          0,
+        );
+        const { valorDesconto } = calcularDesconto(subtotal, cupomAplicado);
+        const codigoCupomValido =
+          cupomAplicado && valorDesconto > 0 ? cupomAplicado.codigo : null;
+
+        try {
+          for (const item of carrinho) {
+            const produtoAtual = produtosCache.get(item.idStr);
+            if (!produtoAtual || item.qtd > produtoAtual.quantidade) {
+              throw new Error(`Estoque insuficiente para "${item.nome}".`);
+            }
+
+            const vendaPayload = {
+              id_produto: normalizarValorChave(item.id),
+              quantidade: item.qtd,
+            };
+
+            if (idUsuarioVenda !== null && idUsuarioVenda !== undefined) {
+              vendaPayload.id_usuario = normalizarValorChave(idUsuarioVenda);
+            }
+
+            const { error: erroVenda } = await _supabase
+              .from("vendas")
+              .insert([vendaPayload]);
+
+            if (erroVenda) {
+              throw erroVenda;
+            }
+
+            const novoEstoque = Math.max(0, produtoAtual.quantidade - item.qtd);
+            const { error: erroEstoque } = await _supabase
+              .from("produtos")
+              .update({ quantidade: novoEstoque })
+              .eq(item.colunaChave, normalizarValorChave(item.id));
+
+            if (erroEstoque) {
+              throw erroEstoque;
+            }
+          }
+
+          const pagamentoFinal = formaPagamentoSelecionada;
+          carrinho = [];
+          cupomAplicado = null;
+          inputCupom.value = "";
+          statusCupomEl.textContent = "";
+          statusCupomEl.classList.remove("is-applied");
+          renderizarCarrinho();
+          await carregarProdutos();
+          exibirSucesso(
+            codigoCupomValido
+              ? `Venda concluída via ${pagamentoFinal} com o cupom ${codigoCupomValido} e estoque atualizado!`
+              : `Venda concluída via ${pagamentoFinal} e estoque atualizado com sucesso!`,
+          );
+        } catch (err) {
+          exibirErro(
+            `Não foi possível concluir a venda: ${err.message || "verifique as tabelas vendas/produtos e permissões RLS"}.`,
+          );
+        } finally {
+          btnFinalizarCompra.disabled = false;
+          btnFinalizarCompra.textContent = "Finalizar Venda";
+        }
+      }
+
+      document
+        .querySelectorAll('input[name="formaPagamento"]')
+        .forEach((radio) => {
+          radio.addEventListener("change", (event) => {
+            atualizarFormaPagamento(event.target.value);
+          });
+        });
+
+      document.querySelectorAll(".coupon-chip[data-cupom]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          inputCupom.value = chip.getAttribute("data-cupom") || "";
+          aplicarCupom();
+        });
+      });
+
+      btnAplicarCupom.addEventListener("click", aplicarCupom);
+      inputCupom.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          aplicarCupom();
+        }
+      });
+
+      if (btnLogin) {
+        btnLogin.addEventListener("click", (event) => {
+          event.preventDefault();
+          window.location.href =
+            btnLogin.getAttribute("href") || "login%20.html";
+        });
+      }
+
+      if (
+        typeof _supabase !== "undefined" &&
+        _supabase.auth &&
+        typeof _supabase.auth.onAuthStateChange === "function"
+      ) {
+        _supabase.auth.onAuthStateChange((_event, session) => {
+          if (session && session.user) {
+            atualizarBotaoUsuarioConectado({
+              id: session.user.id,
+              nome:
+                session.user.user_metadata?.nome ||
+                session.user.user_metadata?.full_name ||
+                session.user.email ||
+                session.user.id,
+            });
+          } else {
+            atualizarBotaoUsuarioConectado(lerUsuarioArmazenado());
+          }
+        });
+      }
+
+      btnFinalizarCompra.addEventListener("click", finalizarVendaCarrinho);
+      btnStatus.addEventListener("click", async () => {
+        const ok = await verificarConexaoSupabase();
+        if (ok) {
+          carregarProdutos();
+        }
+      });
+
+      window.addEventListener("online", async () => {
+        const ok = await verificarConexaoSupabase();
+        if (ok) {
+          carregarProdutos();
+        }
+      });
+
+      window.addEventListener("offline", () => atualizarStatusVisual(false));
+
+      verificarConexaoSupabase();
+      obterUsuarioConectado();
+      carregarProdutos();
+      renderizarCarrinho();
+      setInterval(verificarConexaoSupabase, 30000);
+    </script>
+  </body>
+</html>
